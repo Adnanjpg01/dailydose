@@ -1,6 +1,6 @@
 // DailyDose browser app. Supabase URL + anon key only. Never place service_role key here.
-const SUPABASE_URL="YOUR_SUPABASE_PROJECT_URL";
-const SUPABASE_ANON_KEY="YOUR_SUPABASE_ANON_KEY";
+const SUPABASE_URL="https://cnxnctddtftshsjktdvt.supabase.co";
+const SUPABASE_ANON_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNueG5jdGRkdGZ0c2hzamt0ZHZ0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg3MjQ5ODMsImV4cCI6MjExNDMwMDk4M30.NYqBIl712xHq8--shKuE9OSv69B6YjFhOWk6DBL0bhI";
 const configured=!SUPABASE_URL.startsWith("YOUR_")&&!!window.supabase;
 const db=configured?window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY):null;
 let user=null,profile=null,authMode="login",filter="all";
