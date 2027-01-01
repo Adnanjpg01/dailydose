@@ -9,7 +9,7 @@ const today=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"n
 const shiftDate=(n)=>{const [y,m,d]=today().split("-").map(Number);const dt=new Date(Date.UTC(y,m-1,d+n));return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth()+1).padStart(2,"0")}-${String(dt.getUTCDate()).padStart(2,"0")}`};
 const tomorrow=()=>shiftDate(1),yesterday=()=>shiftDate(-1);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-function show(id){document.querySelectorAll(".view").forEach(v=>v.classList.add("hidden"));$(id).classList.remove("hidden");document.querySelectorAll(".nav").forEach(b=>b.classList.toggle("active",b.dataset.view===id));if(id==="admin")loadAdmin();if(id==="profile"){if(!user){panel("authPanel",true);show("feed");return}loadProfile(profileTargetId||user.id)}}
+function show(id){document.querySelectorAll(".view").forEach(v=>v.classList.add("hidden"));$(id).classList.remove("hidden");document.querySelectorAll(".nav").forEach(b=>b.classList.toggle("active",b.dataset.view===id));if(id==="admin")loadAdmin();if(id==="leaderboard"){loadLeaderboard("yesterday");loadProposals()}if(id==="profile"){if(!user){panel("authPanel",true);show("feed");return}loadProfile(profileTargetId||user.id)}}
 document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{if(b.dataset.view==="profile")profileTargetId=user?.id||null;show(b.dataset.view)});
 function panel(id,on){$(id).classList.toggle("hidden",!on)}
 function closeProfileMenu(){panel("profileMenu",false);panel("profileMenuShade",false);$("profileMenuTrigger").setAttribute("aria-expanded","false")}
@@ -123,7 +123,18 @@ async function loadProposals(){if(!db){$("voteNotice").textContent="Connect your
  $("proposalForm").classList.toggle("hidden",!eligible);$("proposalHint").textContent=eligible?"You are in yesterday's top 10. Submit one topic proposal for the next challenge.":"Only yesterday's top 10 can propose one topic.";
 }
 $("proposalForm").onsubmit=async e=>{e.preventDefault();if(!user)return;const {error}=await db.from("topic_proposals").insert({user_id:user.id,topic:$("proposalText").value.trim(),vote_date:today(),challenge_date:tomorrow()});if(error)alert(error.message);else{$("proposalText").value="";alert("Your topic proposal is live.")}await loadProposals()};
-async function loadLeaderboard(){if(!db)return;const {data,error}=await db.from("daily_leaderboard").select("rank_date,rank,user_id,likes_count,profiles(username)").eq("rank_date",yesterday()).order("rank",{ascending:true}).limit(10);$("leaderboardList").innerHTML=error?`<div class="empty">${esc(error.message)}</div>`:(data||[]).map(r=>`<div class="leader-row"><span class="rank">#${r.rank}</span><strong>@${esc(r.profiles?.username||"creator")}</strong><span>${r.likes_count} likes</span><span class="small muted">${r.rank_date}</span></div>`).join("")||'<div class="empty">No completed daily leaderboard yet.</div>'}
+let leaderboardRange="yesterday";
+async function loadLeaderboard(range=leaderboardRange){
+ leaderboardRange=range;
+ document.querySelectorAll("[data-board-date]").forEach(b=>b.classList.toggle("selected",b.dataset.boardDate===range));
+ if(!db){$("leaderboardList").innerHTML='<div class="empty">Connect to view creator rankings.</div>';return}
+ const rankDate=range==="today"?today():yesterday();
+ $("leaderboardDateNote").textContent=range==="today"?"Today's approved daily challenge rankings. Rankings update as the daily results are published.":"Yesterday’s approved daily challenge rankings.";
+ const {data,error}=await db.from("daily_leaderboard").select("rank_date,rank,user_id,likes_count,profiles(username)").eq("rank_date",rankDate).order("rank",{ascending:true}).limit(10);
+ $("leaderboardList").innerHTML=error?`<div class="empty">${esc(error.message)}</div>`:(data||[]).map(r=>`<div class="leader-row"><span class="rank">${r.rank<=3?["🥇","🥈","🥉"][r.rank-1]:"#"+r.rank}</span><strong>@${esc(r.profiles?.username||"creator")}</strong><span>${r.likes_count} likes</span></div>`).join("")||'<div class="empty">No rankings published for this day yet.</div>';
+}
+document.querySelectorAll("[data-board-date]").forEach(b=>b.onclick=()=>loadLeaderboard(b.dataset.boardDate));
+
 async function loadAdmin(){if(!profile?.is_admin||profile?.is_banned)return $("pendingPosts").innerHTML='<div class="empty">Admin access required.</div>';
  const {data:posts,error:postError}=await db.from("posts").select("id,user_id,storage_path,caption,post_type,created_at").eq("status","pending").order("created_at");if(postError){$("pendingPosts").innerHTML=`<div class="empty">${esc(postError.message)}</div>`;return}const adminIds=[...new Set((posts||[]).map(p=>p.user_id).filter(Boolean))];const {data:adminPeople}=adminIds.length?await db.from("profiles").select("id,username").in("id",adminIds):{data:[]};const adminNames=Object.fromEntries((adminPeople||[]).map(x=>[x.id,x.username]));$("pendingPosts").innerHTML="";
  for(const p of posts||[]){const url=await signedImage(p.storage_path);const el=document.createElement("article");el.className="post";el.innerHTML=`<img src="${url}"><div class="post-body"><b>@${esc(adminNames[p.user_id]||"member")}</b><p>${esc(p.caption)}</p><div class="admin-actions"><button class="approve" data-approve="${p.id}">Approve</button><button class="reject" data-reject="${p.id}">Reject</button></div></div>`;$("pendingPosts").appendChild(el)}
@@ -131,6 +142,6 @@ async function loadAdmin(){if(!profile?.is_admin||profile?.is_banned)return $("p
 document.addEventListener("click",async e=>{const id=e.target.dataset.approve||e.target.dataset.reject;if(id){const status=e.target.dataset.approve?"approved":"rejected";const {error}=await db.from("posts").update({status,moderated_at:new Date().toISOString(),moderated_by:user.id}).eq("id",id);if(error)alert("Moderation failed: "+error.message);await loadAdmin();await loadPosts()}const rid=e.target.dataset.resolve;if(rid){const {error}=await db.from("reports").update({status:"resolved",resolved_at:new Date().toISOString(),resolved_by:user.id}).eq("id",rid);if(error)alert("Could not resolve report: "+error.message);await loadAdmin()}});
 $("topicForm").onsubmit=async e=>{e.preventDefault();if(!profile?.is_admin)return;const {error}=await db.from("daily_topics").upsert({challenge_date:today(),topic:$("adminTopic").value.trim(),description:$("adminDescription").value.trim()},{onConflict:"challenge_date"});$("adminMessage").textContent=error?error.message:"Today's topic has been published.";await loadTopic()};
 $("refreshAdmin").onclick=loadAdmin;
-async function loadAll(){await loadTopic();await loadPosts();await loadProposals();await loadLeaderboard()}
+async function loadAll(){await loadTopic();await loadPosts();}
 async function init(){if(!db){$("posts").innerHTML='<div class="empty">Website design is ready. Follow SETUP.md to connect the secure database and activate the site.</div>';$("todayTopic").textContent="A new perspective";return}await refreshUser();await loadAll();db.auth.onAuthStateChange(()=>{setTimeout(async()=>{await refreshUser();await loadAll()},0)})}
 init();
