@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#f4f4ed">
 <title>DailyDose — Make today something</title>
-<link rel="stylesheet" href="style.css?v=20270101-15">
+<link rel="stylesheet" href="style.css?v=20270101-16">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
@@ -65,5 +65,5 @@
 <p class="muted small" id="authSwitch">New here? <a href="#" id="switchAuth">Create an account</a></p><p class="muted small">Use a strong password you do not use elsewhere.</p><p class="muted small"><a href="#" id="forgotPassword">Forgot your password?</a></p><div id="forgotPanel" class="hidden"><form id="requestResetForm"><label>Account username<input id="resetUsername" minlength="3" maxlength="20" required></label><button class="primary full">Send reset code</button></form><p id="resetRequestMessage" class="muted small"></p><form id="verifyResetForm" class="hidden"><label>6-digit code<input id="resetOtp" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></label><label>New password<input id="resetNewPassword" type="password" minlength="8" maxlength="72" required></label><label>Confirm new password<input id="resetConfirmPassword" type="password" minlength="8" maxlength="72" required></label><button class="primary full">Reset password</button></form><p id="resetVerifyMessage" class="muted small"></p><button class="outline" id="backToLogin">Back to sign in</button></div></section>
  <section id="postPanel" class="panel hidden"><div class="panel-head"><h2>Share one image</h2><button class="x" id="closePost">×</button></div><p class="muted small">One image post total per account per India calendar day — challenge or community. Published posts cannot be replaced that day. Images are reviewed before appearing publicly.</p><form id="postForm"><label>Image (JPG, PNG or WEBP; max 5 MB)<input id="imageFile" type="file" accept="image/jpeg,image/png,image/webp" required></label><label>Caption<textarea id="caption" maxlength="300" rows="3" placeholder="What should people notice?"></textarea></label><label>Post type<select id="postType"><option value="challenge">Today's challenge</option><option value="community">Community post</option></select></label><label class="check"><input type="checkbox" required> I own this image or have permission to share it, have consent from people shown, and it follows the community rules.</label><button class="primary full">Submit for review</button></form><p id="postMessage" class="small muted"></p></section>
 </main><nav class="bottom-nav" aria-label="Main navigation"><button data-view="feed" class="nav active">⌂<span>Home</span></button><button data-view="leaderboard" class="nav">♛<span>Top 10</span></button><button data-view="profile" class="nav">◯<span>Profile</span></button><button data-view="admin" class="nav hidden" id="adminNav">Admin</button></nav><footer>DAILYDOSE ✳ <span>Make today something.</span></footer>
-<script src="app.js?v=20270101-15"></script>
+<script src="app.js?v=20270101-16"></script>
 </body></html>
