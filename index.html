@@ -10,7 +10,7 @@
 <body>
 <header class="topbar">
  <a class="brand" href="#" aria-label="DailyDose home">daily<span>dose</span><i>✳</i></a>
- <nav><button data-view="feed" class="nav active">Explore</button><button data-view="challenge" class="nav">Today</button><button data-view="vote" class="nav">Vote</button><button data-view="leaderboard" class="nav">Top 10</button><button data-view="guide" class="nav">How it works</button><button data-view="admin" class="nav hidden" id="adminNav">Admin</button></nav>
+ <nav><button data-view="feed" class="nav active">Explore</button><button data-view="profile" class="nav">Profile</button><button data-view="challenge" class="nav">Today</button><button data-view="vote" class="nav">Vote</button><button data-view="leaderboard" class="nav">Top 10</button><button data-view="guide" class="nav">How it works</button><button data-view="admin" class="nav hidden" id="adminNav">Admin</button></nav>
  <div id="accountArea"><button class="outline" id="signInBtn">Sign in</button></div>
 </header>
 <main>
@@ -28,9 +28,25 @@
   <article><b>06 / COMMUNITY VOTE</b><h3>Everyone chooses</h3><p>Every signed-in user gets one vote. The winning proposal becomes the next challenge topic.</p></article>
  </div><div class="safety"><h3>Community safety</h3><p>No nudity or sexual content, graphic violence, hate, harassment, bullying, threats, personal information, illegal content or dangerous challenges. Share only images you own or have permission to post. Do not post images of other people without their consent, especially minors. Use Report on content that breaks the rules. Moderators can hide content or suspend accounts. Never share passwords, addresses, phone numbers or private documents.</p></div></section>
  <section id="admin" class="view hidden"><p class="eyebrow">SITE MANAGEMENT</p><h2>Moderation desk<span>.</span></h2><div class="notice">Only an administrator can access this page. Review reports and pending posts before approving content.</div><div class="section-title"><h2>Pending image posts</h2><button class="outline" id="refreshAdmin">Refresh</button></div><div id="pendingPosts" class="grid"></div><div class="section-title"><h2>Reports</h2></div><div id="reportsList" class="proposal-list"></div><div class="section-title"><h2>Set today's topic</h2></div><form id="topicForm" class="inline-form"><input id="adminTopic" maxlength="80" placeholder="Topic for today" required><input id="adminDescription" maxlength="250" placeholder="Short description (optional)"><button class="primary">Publish topic</button></form><p id="adminMessage" class="muted small"></p></section>
- <section id="authPanel" class="panel hidden"><div class="panel-head"><h2 id="authTitle">Welcome back</h2><button class="x" id="closeAuth">×</button></div><form id="authForm"><label id="usernameWrap">Username<input id="username" minlength="3" maxlength="20" pattern="[A-Za-z0-9_]+" placeholder="e.g. pixelpilot" autocomplete="username" required></label><label>Password<input id="password" type="password" minlength="8" maxlength="72" required autocomplete="current-password"></label><button class="primary full" id="authSubmit">Sign in</button></form>
+
+ <section id="profile" class="view hidden">
+  <div class="profile-header">
+   <img id="profileAvatar" class="profile-avatar" alt="Profile picture">
+   <div class="profile-info"><p class="eyebrow">CREATOR PROFILE</p><h2 id="profileName">@creator</h2><p id="profileBio" class="muted">No bio yet.</p><div class="profile-stats"><span><b id="profilePostCount">0</b> posts</span><span><b id="profileLikeCount">0</b> likes</span></div><button class="outline hidden" id="editProfileBtn">Edit profile</button></div>
+  </div>
+  <div class="section-title"><div><p class="eyebrow">YOUR GALLERY</p><h2>Posts<span>.</span></h2></div></div>
+  <div id="profilePosts" class="profile-grid"><div class="empty">Loading profile…</div></div>
+ </section>
+ <section id="editProfilePanel" class="panel hidden"><div class="panel-head"><h2>Edit profile</h2><button class="x" id="closeEditProfile">×</button></div>
+  <form id="editProfileForm"><label>Username<input id="editUsername" minlength="3" maxlength="20" pattern="[A-Za-z0-9_]+" required></label>
+   <label>Bio<textarea id="editBio" maxlength="160" rows="3" placeholder="Tell people a little about yourself"></textarea></label>
+   <label>Profile picture<input id="editAvatar" type="file" accept="image/jpeg,image/png,image/webp"></label>
+   <p class="muted small">JPG, PNG or WEBP · max 2 MB. Username must be unique.</p>
+   <button class="primary full" id="saveProfileBtn">Save changes</button></form><p id="profileEditMessage" class="muted small"></p>
+ </section>
+\n <section id="authPanel" class="panel hidden"><div class="panel-head"><h2 id="authTitle">Welcome back</h2><button class="x" id="closeAuth">×</button></div><form id="authForm"><label id="usernameWrap">Username<input id="username" minlength="3" maxlength="20" pattern="[A-Za-z0-9_]+" placeholder="e.g. pixelpilot" autocomplete="username" required></label><label>Password<input id="password" type="password" minlength="8" maxlength="72" required autocomplete="current-password"></label><button class="primary full" id="authSubmit">Sign in</button></form>
 <p class="muted small" id="authSwitch">New here? <a href="#" id="switchAuth">Create an account</a></p><p class="muted small">Use a strong password you do not use elsewhere. Username-only accounts cannot currently reset a forgotten password.</p></section>
  <section id="postPanel" class="panel hidden"><div class="panel-head"><h2>Share one image</h2><button class="x" id="closePost">×</button></div><p class="muted small">One image post total per account per India calendar day — challenge or community. Published posts cannot be replaced that day. Images are reviewed before appearing publicly.</p><form id="postForm"><label>Image (JPG, PNG or WEBP; max 5 MB)<input id="imageFile" type="file" accept="image/jpeg,image/png,image/webp" required></label><label>Caption<textarea id="caption" maxlength="300" rows="3" placeholder="What should people notice?"></textarea></label><label>Post type<select id="postType"><option value="challenge">Today's challenge</option><option value="community">Community post</option></select></label><label class="check"><input type="checkbox" required> I own this image or have permission to share it, have consent from people shown, and it follows the community rules.</label><button class="primary full">Submit for review</button></form><p id="postMessage" class="small muted"></p></section>
 </main><footer>DAILYDOSE ✳ <span>Make today something.</span></footer>
-<script src="app.js?v=20270101-5"></script>
+<script src="app.js?v=20270101-6"></script>
 </body></html>
