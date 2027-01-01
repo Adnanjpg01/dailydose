@@ -8,14 +8,22 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
-<header class="topbar">
+<header class="topbar simple-topbar">
  <a class="brand" href="#" aria-label="DailyDose home">daily<span>dose</span><i>✳</i></a>
- <nav><button data-view="feed" class="nav active">Explore</button><button data-view="leaderboard" class="nav">Leaderboard</button><button data-view="profile" class="nav">Profile</button><button data-view="admin" class="nav hidden" id="adminNav">Admin</button></nav>
- <div id="accountArea"><button class="outline" id="signInBtn">Sign in</button></div>
+ <div class="home-actions">
+  <button class="icon-button" id="plusBtn" aria-label="Create post">＋</button>
+  <button class="icon-button" id="notificationBtn" aria-label="Notifications">♧</button>
+  <div id="accountArea"><button class="outline" id="signInBtn">Sign in</button></div>
+ </div>
 </header>
 <main>
- <section id="feed" class="view">
- <section class="hero"><div><p class="eyebrow">A LITTLE CREATIVITY, EVERY DAY</p><h1>Make today<br><em>something.</em></h1><p class="sub">One image. One daily prompt. A whole community of ways to see it.</p><button class="primary" id="heroPost">Share today's image ↗</button></div><div class="hero-art"><b>✳</b><strong>YOUR<br>DAY.<br>YOUR<br>VISION.</strong><i>✦</i></div></section><div class="section-title"><div><p class="eyebrow">THE COMMUNITY GALLERY</p><h2>Fresh perspectives<span>.</span></h2></div><button class="primary" id="postBtn">＋ Post image</button></div><section class="today-feature"><div><p class="eyebrow">TODAY’S PROMPT</p><h3 id="todayTopic">Loading today’s topic…</h3><p id="topicDescription">Interpret the topic your own way and share one image.</p><p id="postStatus" class="muted small" aria-live="polite"></p></div><button class="primary" id="challengePost">Join today ↗</button></section><div class="filters"><button class="chip selected" data-filter="all">All posts</button><button class="chip" data-filter="challenge">Daily challenge</button><button class="chip" data-filter="community">Community posts</button></div><div id="posts" class="grid"><div class="empty">Loading community…</div></div><div id="challengePosts" class="hidden"></div></section>
+ <section id="feed" class="view simple-feed">
+ <div class="prompt-strip"><span> TODAY'S PROMPT </span><strong id="todayTopic">Loading…</strong></div>
+ <p id="topicDescription" class="hidden"></p><p id="postStatus" class="hidden" aria-live="polite"></p>
+ <button class="hidden" id="heroPost"></button><button class="hidden" id="postBtn"></button><button class="hidden" id="challengePost"></button>
+ <div class="hidden filters"><button class="chip selected" data-filter="all">All</button><button class="chip" data-filter="challenge">Challenge</button><button class="chip" data-filter="community">Community</button></div>
+ <div id="posts" class="grid simple-post-grid"><div class="empty">Loading…</div></div><div id="challengePosts" class="hidden"></div>
+</section>
  <section id="leaderboard" class="view hidden">
   <div class="leaderboard-heading"><p class="eyebrow">THE DAILYDOSE COMMUNITY</p><h2>Leaderboard<span>.</span></h2><p class="muted">Celebrate the creators bringing each day's prompt to life.</p></div>
   <section class="leaderboard-card"><div class="leaderboard-card-head"><div><p class="eyebrow">CREATOR RANKINGS</p><h3>Top 10 creators</h3></div><span class="trophy-mark">🏆</span></div>
@@ -55,6 +63,6 @@
  <section id="authPanel" class="panel hidden"><div class="panel-head"><h2 id="authTitle">Welcome back</h2><button class="x" id="closeAuth">×</button></div><form id="authForm"><label id="usernameWrap">Username<input id="username" minlength="3" maxlength="20" pattern="[A-Za-z0-9_]+" placeholder="e.g. pixelpilot" autocomplete="username" required></label><label>Password<input id="password" type="password" minlength="8" maxlength="72" required autocomplete="current-password"></label><button class="primary full" id="authSubmit">Sign in</button></form>
 <p class="muted small" id="authSwitch">New here? <a href="#" id="switchAuth">Create an account</a></p><p class="muted small">Use a strong password you do not use elsewhere.</p><p class="muted small"><a href="#" id="forgotPassword">Forgot your password?</a></p><div id="forgotPanel" class="hidden"><form id="requestResetForm"><label>Account username<input id="resetUsername" minlength="3" maxlength="20" required></label><button class="primary full">Send reset code</button></form><p id="resetRequestMessage" class="muted small"></p><form id="verifyResetForm" class="hidden"><label>6-digit code<input id="resetOtp" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></label><label>New password<input id="resetNewPassword" type="password" minlength="8" maxlength="72" required></label><label>Confirm new password<input id="resetConfirmPassword" type="password" minlength="8" maxlength="72" required></label><button class="primary full">Reset password</button></form><p id="resetVerifyMessage" class="muted small"></p><button class="outline" id="backToLogin">Back to sign in</button></div></section>
  <section id="postPanel" class="panel hidden"><div class="panel-head"><h2>Share one image</h2><button class="x" id="closePost">×</button></div><p class="muted small">One image post total per account per India calendar day — challenge or community. Published posts cannot be replaced that day. Images are reviewed before appearing publicly.</p><form id="postForm"><label>Image (JPG, PNG or WEBP; max 5 MB)<input id="imageFile" type="file" accept="image/jpeg,image/png,image/webp" required></label><label>Caption<textarea id="caption" maxlength="300" rows="3" placeholder="What should people notice?"></textarea></label><label>Post type<select id="postType"><option value="challenge">Today's challenge</option><option value="community">Community post</option></select></label><label class="check"><input type="checkbox" required> I own this image or have permission to share it, have consent from people shown, and it follows the community rules.</label><button class="primary full">Submit for review</button></form><p id="postMessage" class="small muted"></p></section>
-</main><footer>DAILYDOSE ✳ <span>Make today something.</span></footer>
+</main><nav class="bottom-nav" aria-label="Main navigation"><button data-view="feed" class="nav active">⌂<span>Home</span></button><button data-view="leaderboard" class="nav">♛<span>Top 10</span></button><button data-view="profile" class="nav">◯<span>Profile</span></button><button data-view="admin" class="nav hidden" id="adminNav">Admin</button></nav><footer>DAILYDOSE ✳ <span>Make today something.</span></footer>
 <script src="app.js?v=20270101-10"></script>
 </body></html>
