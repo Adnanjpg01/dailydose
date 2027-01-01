@@ -73,7 +73,8 @@ $("editProfileForm").onsubmit=async e=>{
  if(error){$("profileEditMessage").textContent=error.code==="23505"?"That username is already taken.":error.message;return}
  await refreshUser();profileTargetId=user.id;await loadProfile(user.id);await loadAll();panel("editProfilePanel",false);
 };
-\nasync function loadTopic(){if(!db){$("todayTopic").textContent="Your next creative prompt";return}const {data,error}=await db.from("daily_topics").select("*").eq("challenge_date",today()).maybeSingle();$("todayTopic").textContent=data?.topic||"A topic is on its way";$("topicDescription").textContent=data?.description||"The next topic will appear when the community vote closes.";if(error)console.warn(error)}
+
+async function loadTopic(){if(!db){$("todayTopic").textContent="Your next creative prompt";return}const {data,error}=await db.from("daily_topics").select("*").eq("challenge_date",today()).maybeSingle();$("todayTopic").textContent=data?.topic||"A topic is on its way";$("topicDescription").textContent=data?.description||"The next topic will appear when the community vote closes.";if(error)console.warn(error)}
 async function signedImage(path){const {data,error}=await db.storage.from("post-images").createSignedUrl(path,3600);return error?"":data.signedUrl}
 async function loadPosts(){if(!db){$("posts").innerHTML='<div class="empty">Connect Supabase using SETUP.md to activate the community.</div>';return}
  let q=db.from("posts").select("id,user_id,storage_path,caption,post_type,created_at,likes(user_id),comments(id,body,user_id)").eq("status","approved").order("created_at",{ascending:false}).limit(60);
