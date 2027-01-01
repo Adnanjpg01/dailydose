@@ -16,4 +16,5 @@
 .logout-item{margin-top:auto;color:#bd493b}
 @keyframes menuIn{from{transform:translateX(35px);opacity:.6}to{transform:translateX(0);opacity:1}}
 @media(max-width:600px){.profile-menu{width:82vw;min-width:0}.profile-menu-trigger{right:0;top:0}}
-\n.reset-notification{margin:16px 0;padding:14px;background:#f4f6ec;border:1px solid #dfe6cf;border-radius:6px;display:flex;flex-direction:column;gap:7px;font-size:12px;color:#53614b}.reset-notification strong{font:700 27px "DM Mono";letter-spacing:5px;color:#19221e}.reset-notification span{line-height:1.45;color:#697466}\n
+
+.reset-notification{margin:16px 0;padding:14px;background:#f4f6ec;border:1px solid #dfe6cf;border-radius:6px;display:flex;flex-direction:column;gap:7px;font-size:12px;color:#53614b}.reset-notification strong{font:700 27px "DM Mono";letter-spacing:5px;color:#19221e}.reset-notification span{line-height:1.45;color:#697466}
