@@ -31,7 +31,32 @@ $("backToLogin").onclick=()=>{$("forgotPanel").classList.add("hidden");$("authFo
 $("requestResetForm").onsubmit=async e=>{e.preventDefault();const username=$("resetUsername").value.trim();if(!/^[A-Za-z0-9_]{3,20}$/.test(username))return $("resetRequestMessage").textContent="Enter a valid username.";const {data,error}=await db.functions.invoke("password-recovery",{body:{action:"request",username}});$("resetRequestMessage").textContent=error?"Could not request a code. Please try again.":(data?.message||"If that account exists, a code has been sent to its active profile.");$("verifyResetForm").classList.remove("hidden")};
 $("verifyResetForm").onsubmit=async e=>{e.preventDefault();const username=$("resetUsername").value.trim(),otp=$("resetOtp").value.trim(),a=$("resetNewPassword").value,b=$("resetConfirmPassword").value;if(a!==b)return $("resetVerifyMessage").textContent="The passwords do not match.";const {data,error}=await db.functions.invoke("password-recovery",{body:{action:"verify",username,otp,newPassword:a}});$("resetVerifyMessage").textContent=error?"Could not verify the code. Please try again.":(data?.error||data?.message||"Could not reset password.");if(data?.ok){$("verifyResetForm").reset();$("verifyResetForm").classList.add("hidden")}};
 $("plusBtn").onclick=()=>$("postBtn").click();
-$("notificationBtn").onclick=()=>{if(!user){panel("authPanel",true);return}profileTargetId=user.id;show("profile");panel("profileMenu",true);panel("profileMenuShade",true);$("profileMenuTrigger").setAttribute("aria-expanded","true")};
+let notificationTimer=null;
+async function refreshNotificationBadge(){
+ if(!db||!user){$("notificationBadge").classList.add("hidden");return}
+ const {count,error}=await db.from("notifications").select("id",{count:"exact",head:true}).is("read_at",null);
+ if(error){console.warn("Notifications:",error.message);return}
+ const badge=$("notificationBadge");badge.textContent=count>99?"99+":String(count||"");badge.classList.toggle("hidden",!count);
+}
+async function openNotifications(){
+ if(!user){panel("authPanel",true);return}
+ panel("notificationPanel",true);
+ $("notificationList").innerHTML='<div class="empty">Loading notifications…</div>';
+ const {data,error}=await db.from("notifications").select("id,actor_id,type,rank_date,rank,created_at,read_at").order("created_at",{ascending:false}).limit(50);
+ if(error){$("notificationList").innerHTML='<div class="empty">Could not load notifications. Please try again.</div>';return}
+ const actorIds=[...new Set((data||[]).map(n=>n.actor_id).filter(Boolean))];
+ const {data:people}=actorIds.length?await db.from("profiles").select("id,username").in("id",actorIds):{data:[]};
+ const names=Object.fromEntries((people||[]).map(p=>[p.id,p.username]));
+ $("notificationList").innerHTML=(data||[]).map(n=>{
+  const title=n.type==="follow"?"New follower":"You made the Top 10!";
+  const detail=n.type==="follow"?"@"+(names[n.actor_id]||"Someone")+" started following you.":"You ranked #"+n.rank+" for "+n.rank_date+".";
+  return '<article class="notification-item '+(n.read_at?"":"unread")+'"><b>'+title+'</b><p>'+esc(detail)+'</p><small>'+new Date(n.created_at).toLocaleString()+'</small></article>';
+ }).join("")||'<div class="empty">No notifications yet. New followers and Top 10 achievements will appear here.</div>';
+ const unread=(data||[]).filter(n=>!n.read_at).map(n=>n.id);
+ if(unread.length){const {error:markError}=await db.from("notifications").update({read_at:new Date().toISOString()}).in("id",unread);if(!markError)refreshNotificationBadge()}
+}
+$("notificationBtn").onclick=openNotifications;
+$("closeNotifications").onclick=()=>panel("notificationPanel",false);
 $("postBtn").onclick=$("heroPost").onclick=$("challengePost").onclick=()=>{if(!user){panel("authPanel",true);return}panel("postPanel",true)};
 $("closePost").onclick=()=>panel("postPanel",false);
 function setAuthMode(mode){authMode=mode;$("authTitle").textContent=mode==="login"?"Welcome back":"Create your account";$("authSubmit").textContent=mode==="login"?"Sign in":"Create account";$("authSwitch").innerHTML=mode==="login"?'New here? <a href="#" id="switchAuth">Create an account</a>':'Already joined? <a href="#" id="switchAuth">Sign in</a>';$("switchAuth").onclick=e=>{e.preventDefault();setAuthMode(authMode==="login"?"signup":"login")}}
@@ -228,5 +253,5 @@ document.addEventListener("click",async e=>{const id=e.target.dataset.approve||e
 $("topicForm").onsubmit=async e=>{e.preventDefault();if(!profile?.is_admin)return;const {error}=await db.from("daily_topics").upsert({challenge_date:today(),topic:$("adminTopic").value.trim(),description:$("adminDescription").value.trim()},{onConflict:"challenge_date"});$("adminMessage").textContent=error?error.message:"Today's topic has been published.";await loadTopic()};
 $("refreshAdmin").onclick=loadAdmin;
 async function loadAll(){await loadTopic();await loadPosts();}
-async function init(){if(!db){$("posts").innerHTML='<div class="empty">Website design is ready. Follow SETUP.md to connect the secure database and activate the site.</div>';$("todayTopic").textContent="A new perspective";return}await refreshUser();await loadAll();db.auth.onAuthStateChange(()=>{setTimeout(async()=>{await refreshUser();await loadAll()},0)})}
+async function init(){if(!db){$("posts").innerHTML='<div class="empty">Website design is ready. Follow SETUP.md to connect the secure database and activate the site.</div>';$("todayTopic").textContent="A new perspective";return}await refreshUser();await loadAll();await refreshNotificationBadge();if(notificationTimer)clearInterval(notificationTimer);notificationTimer=setInterval(refreshNotificationBadge,30000);db.auth.onAuthStateChange(()=>{setTimeout(async()=>{await refreshUser();await loadAll();await refreshNotificationBadge()},0)})}
 init();
