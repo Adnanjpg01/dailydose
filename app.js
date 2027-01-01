@@ -9,7 +9,7 @@ const today=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"n
 const shiftDate=(n)=>{const [y,m,d]=today().split("-").map(Number);const dt=new Date(Date.UTC(y,m-1,d+n));return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth()+1).padStart(2,"0")}-${String(dt.getUTCDate()).padStart(2,"0")}`};
 const tomorrow=()=>shiftDate(1),yesterday=()=>shiftDate(-1);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-function show(id){document.querySelectorAll(".view").forEach(v=>v.classList.add("hidden"));$(id).classList.remove("hidden");document.querySelectorAll(".nav").forEach(b=>b.classList.toggle("active",b.dataset.view===id));if(id==="admin")loadAdmin();if(id==="leaderboard"){loadLeaderboard("yesterday");loadProposals()}if(id==="profile"){if(!user){panel("authPanel",true);show("feed");return}loadProfile(profileTargetId||user.id)}}
+function show(id){document.querySelectorAll(".view").forEach(v=>v.classList.add("hidden"));$(id).classList.remove("hidden");document.querySelectorAll(".nav").forEach(b=>b.classList.toggle("active",b.dataset.view===id));if(id==="admin")loadAdmin();if(id==="leaderboard"){loadLeaderboard("yesterday");loadProposals()}if(id==="search"){$("profileSearchInput").focus()}if(id==="profile"){if(!user&&profileTargetId===null){panel("authPanel",true);show("feed");return}loadProfile(profileTargetId||user?.id)}}
 document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{if(b.dataset.view==="profile")profileTargetId=user?.id||null;show(b.dataset.view)});
 function panel(id,on){$(id).classList.toggle("hidden",!on)}
 function closeProfileMenu(){panel("profileMenu",false);panel("profileMenuShade",false);$("profileMenuTrigger").setAttribute("aria-expanded","false")}
@@ -61,14 +61,35 @@ async function loadProfile(targetId){
  $("profileBio").textContent=person.bio||"No bio yet.";
  $("profileAvatar").src=person.avatar_url?db.storage.from("avatars").getPublicUrl(person.avatar_url).data.publicUrl:"";
  $("profileAvatar").classList.toggle("avatar-empty",!person.avatar_url);
- $("editProfileBtn").classList.toggle("hidden",targetId!==user?.id);$("profileMenuTrigger").classList.toggle("hidden",targetId!==user?.id);
- const {data:items,error}=await db.from("posts").select("id,user_id,storage_path,caption,post_type,status,created_at,likes(user_id)").eq("user_id",targetId).order("created_at",{ascending:false}).limit(60);
+ const own=targetId===user?.id;
+ $("editProfileBtn").classList.toggle("hidden",!own);$("profileMenuTrigger").classList.toggle("hidden",!own);
+ $("profileFollowBtn").classList.toggle("hidden",own||!user);
+ $("profileFollowBtn").textContent="Follow";
+ $("profileFollowBtn").disabled=true;
+ const [postsResult,followersResult,followingResult,followResult]=await Promise.all([
+  db.from("posts").select("id,user_id,storage_path,caption,post_type,status,created_at,likes(user_id)").eq("user_id",targetId).order("created_at",{ascending:false}).limit(60),
+  db.from("follows").select("follower_id",{count:"exact",head:true}).eq("following_id",targetId),
+  db.from("follows").select("following_id",{count:"exact",head:true}).eq("follower_id",targetId),
+  user&&!own?db.from("follows").select("follower_id").eq("follower_id",user.id).eq("following_id",targetId).maybeSingle():Promise.resolve({data:null,error:null})
+ ]);
+ const {data:items,error}=postsResult;
  if(error){$("profilePosts").innerHTML='<div class="empty">'+esc(error.message)+'</div>';return}
- const rows=(items||[]).filter(p=>targetId===user?.id||p.status==="approved");
+ const rows=(items||[]).filter(p=>own||p.status==="approved");
  $("profilePostCount").textContent=rows.length;
  $("profileLikeCount").textContent=rows.reduce((n,p)=>n+(p.likes?.length||0),0);
+ $("profileFollowersCount").textContent=followersResult.count??0;
+ $("profileFollowingCount").textContent=followingResult.count??0;
+ if(user&&!own){$("profileFollowBtn").textContent=followResult.data?"Following":"Follow";$("profileFollowBtn").disabled=false}
+ $("profileFollowBtn").onclick=async()=>{
+  if(!user)return panel("authPanel",true);
+  $("profileFollowBtn").disabled=true;
+  const current=$("profileFollowBtn").textContent==="Following";
+  const result=current?await db.from("follows").delete().eq("follower_id",user.id).eq("following_id",targetId):await db.from("follows").insert({follower_id:user.id,following_id:targetId});
+  if(result.error)alert("Could not update follow: "+result.error.message);
+  await loadProfile(targetId);
+ };
  $("profilePosts").innerHTML="";
- if(!rows.length){$("profilePosts").innerHTML='<div class="empty">No posts yet. Share your first image from Explore.</div>';return}
+ if(!rows.length){$("profilePosts").innerHTML='<div class="empty">No posts yet.</div>';return}
  for(const p of rows){
   const url=await signedImage(p.storage_path);
   const card=document.createElement("button");card.type="button";card.className="profile-tile";card.dataset.openProfilePost=p.id;card.setAttribute("aria-label","Open post");card.onclick=()=>openProfilePost(p.id);
@@ -76,6 +97,35 @@ async function loadProfile(targetId){
   $("profilePosts").appendChild(card);
  }
 }
+async function searchProfiles(){
+ const q=$("profileSearchInput").value.trim();
+ if(q.length<2){$("profileSearchResults").innerHTML='<div class="empty">Type at least 2 letters to find people.</div>';return}
+ $("profileSearchResults").innerHTML='<div class="empty">Searching…</div>';
+ const {data,error}=await db.from("profiles").select("id,username,bio,avatar_url").ilike("username","%"+q+"%").eq("is_banned",false).order("username").limit(30);
+ if(error){$("profileSearchResults").innerHTML='<div class="empty">Search failed. Please try again.</div>';return}
+ if(!data?.length){$("profileSearchResults").innerHTML='<div class="empty">No profiles found.</div>';return}
+ $("profileSearchResults").innerHTML=data.map(p=>'<button class="search-person" data-open-profile="'+p.id+'"><img src="'+(p.avatar_url?esc(db.storage.from("avatars").getPublicUrl(p.avatar_url).data.publicUrl):'')+'" alt=""><span><b>@'+esc(p.username)+'</b><small>'+esc(p.bio||"No bio yet.")+'</small></span><strong>›</strong></button>').join("");
+}
+let profileSearchTimer=null;
+$("profileSearchInput").addEventListener("input",()=>{clearTimeout(profileSearchTimer);profileSearchTimer=setTimeout(searchProfiles,250)});
+async function showFollowList(kind){
+ const target=profileTargetId||user?.id;if(!target)return;
+ $("followListTitle").textContent=kind==="followers"?"Followers":"Following";
+ $("followListBody").innerHTML='<div class="empty">Loading…</div>';panel("followListPanel",true);
+ const col=kind==="followers"?"follower_id":"following_id",filterCol=kind==="followers"?"following_id":"follower_id";
+ const {data,error}=await db.from("follows").select(col).eq(filterCol,target).order("created_at",{ascending:false}).limit(200);
+ if(error){$("followListBody").innerHTML='<div class="empty">Could not load list.</div>';return}
+ const ids=(data||[]).map(x=>x[col]);if(!ids.length){$("followListBody").innerHTML='<div class="empty">No '+kind+' yet.</div>';return}
+ const {data:people}=await db.from("profiles").select("id,username,bio,avatar_url").in("id",ids);
+ const map=new Map((people||[]).map(p=>[p.id,p]));
+ $("followListBody").innerHTML=ids.map(id=>{const p=map.get(id);return p?'<button class="search-person" data-open-profile="'+p.id+'"><img src="'+(p.avatar_url?esc(db.storage.from("avatars").getPublicUrl(p.avatar_url).data.publicUrl):'')+'" alt=""><span><b>@'+esc(p.username)+'</b><small>'+esc(p.bio||"")+'</small></span><strong>›</strong></button>':""}).join("")||'<div class="empty">No profiles to show.</div>';
+}
+document.addEventListener("click",e=>{
+ const person=e.target.closest("[data-open-profile]");if(person){profileTargetId=person.dataset.openProfile;panel("followListPanel",false);show("profile");}
+});
+$("profileFollowersBtn").onclick=()=>showFollowList("followers");
+$("profileFollowingBtn").onclick=()=>showFollowList("following");
+$("closeFollowList").onclick=()=>panel("followListPanel",false);
 $("closeProfilePostDetail").onclick=()=>panel("profilePostDetail",false);
 $("editProfileBtn").onclick=()=>{if(!user||profileTargetId!==user.id)return;$("editUsername").value=profile?.username||"";$("editBio").value=profile?.bio||"";$("editAvatar").value="";$("profileEditMessage").textContent="";panel("editProfilePanel",true)};
 $("closeEditProfile").onclick=()=>panel("editProfilePanel",false);
