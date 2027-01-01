@@ -15,19 +15,24 @@ function panel(id,on){$(id).classList.toggle("hidden",!on)}
 $("signInBtn").onclick=()=>panel("authPanel",true);$("closeAuth").onclick=()=>panel("authPanel",false);
 $("postBtn").onclick=$("heroPost").onclick=$("challengePost").onclick=()=>{if(!user){panel("authPanel",true);return}panel("postPanel",true)};
 $("closePost").onclick=()=>panel("postPanel",false);
-function setAuthMode(mode){authMode=mode;$("authTitle").textContent=mode==="login"?"Welcome back":"Create your account";$("authSubmit").textContent=mode==="login"?"Sign in":"Create account";$("usernameWrap").classList.toggle("hidden",mode==="login");$("authSwitch").innerHTML=mode==="login"?'New here? <a href="#" id="switchAuth">Create an account</a>':'Already joined? <a href="#" id="switchAuth">Sign in</a>';$("switchAuth").onclick=e=>{e.preventDefault();setAuthMode(authMode==="login"?"signup":"login")}}
+function setAuthMode(mode){authMode=mode;$("authTitle").textContent=mode==="login"?"Welcome back":"Create your account";$("authSubmit").textContent=mode==="login"?"Sign in":"Create account";$("authSwitch").innerHTML=mode==="login"?'New here? <a href="#" id="switchAuth">Create an account</a>':'Already joined? <a href="#" id="switchAuth">Sign in</a>';$("switchAuth").onclick=e=>{e.preventDefault();setAuthMode(authMode==="login"?"signup":"login")}}
 $("switchAuth").onclick=e=>{e.preventDefault();setAuthMode("signup")};
-$("googleSignIn").onclick=async()=>{if(!db)return alert("DailyDose is not connected to Supabase.");const {error}=await db.auth.signInWithOAuth({provider:"google",options:{redirectTo:window.location.origin}});if(error)alert("Google sign-in is not configured yet: "+error.message)};
 function notify(msg){$("postMessage").textContent=msg}
 async function refreshUser(){if(!db){$("accountArea").innerHTML='<button class="outline" id="signInBtn">Sign in</button>';$("signInBtn").onclick=()=>panel("authPanel",true);return}
  const {data:{session}}=await db.auth.getSession();user=session?.user||null;profile=null;
  if(user){const {data}=await db.from("profiles").select("*").eq("id",user.id).maybeSingle();profile=data;$("accountArea").innerHTML=`<span class="small">@${esc(profile?.username||"member")}</span> <button class="outline" id="logout">Log out</button>`;$("logout").onclick=async()=>{await db.auth.signOut();location.reload()};$("adminNav").classList.toggle("hidden",(!profile?.is_admin||profile?.is_banned))}
  else{$("accountArea").innerHTML='<button class="outline" id="signInBtn">Sign in</button>';$("signInBtn").onclick=()=>panel("authPanel",true);$("adminNav").classList.add("hidden")}
 }
-$("authForm").onsubmit=async e=>{e.preventDefault();if(!db)return alert("Follow SETUP.md to connect your Supabase project.");const email=$("email").value.trim(),password=$("password").value;
- if(authMode==="login"){const {error}=await db.auth.signInWithPassword({email,password});if(error)return alert(error.message)}
- else{const username=$("username").value.trim();if(!/^[A-Za-z0-9_]{3,20}$/.test(username))return alert("Use 3–20 letters, numbers or underscores.");const {data:found}=await db.from("profiles").select("id").ilike("username",username).maybeSingle();if(found)return alert("That username is already taken.");const {data,error}=await db.auth.signUp({email,password,options:{data:{username}}});if(error)return alert(error.message);if(!data.session){alert("Check your email to confirm your account, then sign in.");panel("authPanel",false);return}}
+$("authForm").onsubmit=async e=>{e.preventDefault();if(!db)return alert("DailyDose is not connected to Supabase.");const username=$("username").value.trim(),password=$("password").value;
+ if(!/^[A-Za-z0-9_]{3,20}$/.test(username))return alert("Use 3–20 letters, numbers or underscores.");
+ const {data,error}=await db.functions.invoke("username-auth",{body:{action:authMode,username,password}});
+ if(error)return alert(error.message||"Could not connect to sign-in. Please try again.");
+ if(data?.error)return alert(data.error);
+ if(!data?.session)return alert("Sign-in did not complete. Please try again.");
+ const {error:sessionError}=await db.auth.setSession({access_token:data.session.access_token,refresh_token:data.session.refresh_token});
+ if(sessionError)return alert("Sign-in could not finish. Please try again.");
  panel("authPanel",false);await refreshUser();await loadAll()};
+
 async function loadTopic(){if(!db){$("todayTopic").textContent="Your next creative prompt";return}const {data,error}=await db.from("daily_topics").select("*").eq("challenge_date",today()).maybeSingle();$("todayTopic").textContent=data?.topic||"A topic is on its way";$("topicDescription").textContent=data?.description||"The next topic will appear when the community vote closes.";if(error)console.warn(error)}
 async function signedImage(path){const {data,error}=await db.storage.from("post-images").createSignedUrl(path,3600);return error?"":data.signedUrl}
 async function loadPosts(){if(!db){$("posts").innerHTML='<div class="empty">Connect Supabase using SETUP.md to activate the community.</div>';return}
