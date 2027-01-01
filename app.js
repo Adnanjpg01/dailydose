@@ -3,13 +3,13 @@ const SUPABASE_URL="https://cnxnctddtftshsjktdvt.supabase.co";
 const SUPABASE_ANON_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNueG5jdGRkdGZ0c2hzamt0ZHZ0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg3MjQ5ODMsImV4cCI6MjExNDMwMDk4M30.NYqBIl712xHq8--shKuE9OSv69B6YjFhOWk6DBL0bhI";
 const configured=!SUPABASE_URL.startsWith("YOUR_")&&!!window.supabase;
 const db=configured?window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY):null;
-let user=null,profile=null,authMode="login",filter="all";
+let user=null,profile=null,authMode="login",filter="all",profileTargetId=null;
 const $=id=>document.getElementById(id);
 const today=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
 const shiftDate=(n)=>{const [y,m,d]=today().split("-").map(Number);const dt=new Date(Date.UTC(y,m-1,d+n));return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth()+1).padStart(2,"0")}-${String(dt.getUTCDate()).padStart(2,"0")}`};
 const tomorrow=()=>shiftDate(1),yesterday=()=>shiftDate(-1);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-function show(id){document.querySelectorAll(".view").forEach(v=>v.classList.add("hidden"));$(id).classList.remove("hidden");document.querySelectorAll(".nav").forEach(b=>b.classList.toggle("active",b.dataset.view===id));if(id==="admin")loadAdmin()}
+function show(id){document.querySelectorAll(".view").forEach(v=>v.classList.add("hidden"));$(id).classList.remove("hidden");document.querySelectorAll(".nav").forEach(b=>b.classList.toggle("active",b.dataset.view===id));if(id==="admin")loadAdmin();if(id==="profile"){if(!user){panel("authPanel",true);show("feed");return}loadProfile(user.id)}}
 document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>show(b.dataset.view));
 function panel(id,on){$(id).classList.toggle("hidden",!on)}
 $("signInBtn").onclick=()=>panel("authPanel",true);$("closeAuth").onclick=()=>panel("authPanel",false);
@@ -20,7 +20,7 @@ $("switchAuth").onclick=e=>{e.preventDefault();setAuthMode("signup")};
 function notify(msg){$("postMessage").textContent=msg}
 async function refreshUser(){if(!db){$("accountArea").innerHTML='<button class="outline" id="signInBtn">Sign in</button>';$("signInBtn").onclick=()=>panel("authPanel",true);return}
  const {data:{session}}=await db.auth.getSession();user=session?.user||null;profile=null;
- if(user){const {data}=await db.from("profiles").select("*").eq("id",user.id).maybeSingle();profile=data;$("accountArea").innerHTML=`<span class="small">@${esc(profile?.username||"member")}</span> <button class="outline" id="logout">Log out</button>`;$("logout").onclick=async()=>{await db.auth.signOut();location.reload()};$("adminNav").classList.toggle("hidden",(!profile?.is_admin||profile?.is_banned))}
+ if(user){const {data}=await db.from("profiles").select("*").eq("id",user.id).maybeSingle();profile=data;$("accountArea").innerHTML=`<button class="profile-account" data-view="profile">@${esc(profile?.username||"member")}</button> <button class="outline" id="logout">Log out</button>`;$("logout").onclick=async()=>{await db.auth.signOut();location.reload()};const accountProfile=document.querySelector("#accountArea [data-view=profile]");if(accountProfile)accountProfile.onclick=()=>show("profile");$("adminNav").classList.toggle("hidden",(!profile?.is_admin||profile?.is_banned))}
  else{$("accountArea").innerHTML='<button class="outline" id="signInBtn">Sign in</button>';$("signInBtn").onclick=()=>panel("authPanel",true);$("adminNav").classList.add("hidden")}
 }
 $("authForm").onsubmit=async e=>{e.preventDefault();if(!db)return alert("DailyDose is not connected to Supabase.");const username=$("username").value.trim(),password=$("password").value;
@@ -33,7 +33,47 @@ $("authForm").onsubmit=async e=>{e.preventDefault();if(!db)return alert("DailyDo
  if(sessionError)return alert("Sign-in could not finish. Please try again.");
  panel("authPanel",false);await refreshUser();await loadAll()};
 
-async function loadTopic(){if(!db){$("todayTopic").textContent="Your next creative prompt";return}const {data,error}=await db.from("daily_topics").select("*").eq("challenge_date",today()).maybeSingle();$("todayTopic").textContent=data?.topic||"A topic is on its way";$("topicDescription").textContent=data?.description||"The next topic will appear when the community vote closes.";if(error)console.warn(error)}
+
+async function loadProfile(targetId){
+ if(!db||!targetId)return;
+ profileTargetId=targetId;
+ const {data:person,error:personError}=await db.from("profiles").select("id,username,bio,avatar_url").eq("id",targetId).maybeSingle();
+ if(personError||!person){$("profilePosts").innerHTML='<div class="empty">Could not load this profile.</div>';return}
+ $("profileName").textContent="@"+(person.username||"creator");
+ $("profileBio").textContent=person.bio||"No bio yet.";
+ $("profileAvatar").src=person.avatar_url?db.storage.from("avatars").getPublicUrl(person.avatar_url).data.publicUrl:"";
+ $("profileAvatar").classList.toggle("avatar-empty",!person.avatar_url);
+ $("editProfileBtn").classList.toggle("hidden",targetId!==user?.id);
+ const {data:items,error}=await db.from("posts").select("id,user_id,storage_path,caption,post_type,status,created_at,likes(user_id)").eq("user_id",targetId).order("created_at",{ascending:false}).limit(60);
+ if(error){$("profilePosts").innerHTML='<div class="empty">'+esc(error.message)+'</div>';return}
+ const rows=items||[];
+ $("profilePostCount").textContent=rows.length;
+ $("profileLikeCount").textContent=rows.reduce((n,p)=>n+(p.likes?.length||0),0);
+ $("profilePosts").innerHTML="";
+ if(!rows.length){$("profilePosts").innerHTML='<div class="empty">No posts yet. Share your first image from Explore.</div>';return}
+ for(const p of rows){
+  const url=await signedImage(p.storage_path);
+  const card=document.createElement("article");card.className="profile-tile";
+  card.innerHTML='<img src="'+esc(url)+'" alt="Post image"><div class="profile-tile-overlay"><span>♥ '+(p.likes?.length||0)+'</span><span>'+esc(p.status||"")+'</span></div>';
+  $("profilePosts").appendChild(card);
+ }
+}
+$("editProfileBtn").onclick=()=>{if(!user||profileTargetId!==user.id)return;$("editUsername").value=profile?.username||"";$("editBio").value=profile?.bio||"";$("editAvatar").value="";$("profileEditMessage").textContent="";panel("editProfilePanel",true)};
+$("closeEditProfile").onclick=()=>panel("editProfilePanel",false);
+$("editProfileForm").onsubmit=async e=>{
+ e.preventDefault();if(!user)return;
+ const username=$("editUsername").value.trim(),bio=$("editBio").value.trim(),file=$("editAvatar").files[0];
+ if(!/^[A-Za-z0-9_]{3,20}$/.test(username))return $("profileEditMessage").textContent="Use 3–20 letters, numbers or underscores.";
+ if(file&&(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>2*1024*1024))return $("profileEditMessage").textContent="Choose a JPG, PNG or WEBP image up to 2 MB.";
+ $("saveProfileBtn").disabled=true;$("profileEditMessage").textContent="Saving…";
+ let avatar_url=profile?.avatar_url||null;
+ if(file){const ext=file.type.split("/")[1];const path=user.id+"/"+crypto.randomUUID()+"."+ext;const {error:uploadError}=await db.storage.from("avatars").upload(path,file,{contentType:file.type,upsert:false});if(uploadError){$("profileEditMessage").textContent=uploadError.message;$("saveProfileBtn").disabled=false;return}avatar_url=path}
+ const {error}=await db.from("profiles").update({username,bio,avatar_url}).eq("id",user.id);
+ $("saveProfileBtn").disabled=false;
+ if(error){$("profileEditMessage").textContent=error.code==="23505"?"That username is already taken.":error.message;return}
+ await refreshUser();profileTargetId=user.id;await loadProfile(user.id);await loadAll();panel("editProfilePanel",false);
+};
+\nasync function loadTopic(){if(!db){$("todayTopic").textContent="Your next creative prompt";return}const {data,error}=await db.from("daily_topics").select("*").eq("challenge_date",today()).maybeSingle();$("todayTopic").textContent=data?.topic||"A topic is on its way";$("topicDescription").textContent=data?.description||"The next topic will appear when the community vote closes.";if(error)console.warn(error)}
 async function signedImage(path){const {data,error}=await db.storage.from("post-images").createSignedUrl(path,3600);return error?"":data.signedUrl}
 async function loadPosts(){if(!db){$("posts").innerHTML='<div class="empty">Connect Supabase using SETUP.md to activate the community.</div>';return}
  let q=db.from("posts").select("id,user_id,storage_path,caption,post_type,created_at,likes(user_id),comments(id,body,user_id)").eq("status","approved").order("created_at",{ascending:false}).limit(60);
@@ -44,7 +84,7 @@ async function loadPosts(){if(!db){$("posts").innerHTML='<div class="empty">Conn
  const {data:mine}=user?await db.from("posts").select("id,status").eq("user_id",user.id).gte("created_at",today()+"T00:00:00+05:30").lt("created_at",tomorrow()+"T00:00:00+05:30").maybeSingle():{data:null};
  $("postStatus").textContent=mine?`You've posted today (${mine.status}). Your next post slot opens tomorrow.`:"You have one image post available today.";
 }
-function renderPosts(posts,target){target.innerHTML=posts.length?"":'<div class="empty">No approved images yet. Be the first to share a perspective.</div>';posts.forEach(p=>{const liked=p.likes?.some(l=>l.user_id===user?.id);const ownPost=p.user_id===user?.id;const adminCanLikeOwn=!!profile?.is_admin;const el=document.createElement("article");el.className="post";el.innerHTML=`<img src="${p.image_url}" alt="Community image"><div class="post-body"><div class="post-meta"><span>@${esc(p.profiles?.username||"creator")}</span><span>${p.post_type==="challenge"?"DAILY CHALLENGE":"COMMUNITY"}</span></div><h3>${esc(p.caption||"Untitled moment")}</h3><div class="post-actions"><button class="action ${liked?"liked":""}" data-like="${p.id}" ${ownPost&&!adminCanLikeOwn?"disabled title=\"You cannot like your own post\"":""}>${liked?"♥":"♡"} ${p.likes?.length||0} likes</button><span class="small muted">${p.comments?.length||0} comments</span><button class="reportbtn" data-report="${p.id}">Report</button></div><div class="comments">${(p.comments||[]).slice(-3).map(c=>`<div class="comment-line"><b>@${esc(c.profiles?.username||"user")}</b> ${esc(c.body)} ${c.user_id===user?.id?`<button class="reportbtn" data-delete-comment="${c.id}">Delete</button>`:""}</div>`).join("")}<input maxlength="250" placeholder="Write a comment…" data-comment="${p.id}"><button data-send="${p.id}">Send</button></div></div>`;target.appendChild(el)})}
+function renderPosts(posts,target){target.innerHTML=posts.length?"":'<div class="empty">No approved images yet. Be the first to share a perspective.</div>';posts.forEach(p=>{const liked=p.likes?.some(l=>l.user_id===user?.id);const ownPost=p.user_id===user?.id;const adminCanLikeOwn=!!profile?.is_admin;const el=document.createElement("article");el.className="post";el.innerHTML=`<img src="${p.image_url}" alt="Community image"><div class="post-body"><div class="post-meta"><button class="profile-link" data-profile="${p.user_id}">@${esc(p.profiles?.username||"creator")}</button><span>${p.post_type==="challenge"?"DAILY CHALLENGE":"COMMUNITY"}</span></div><h3>${esc(p.caption||"Untitled moment")}</h3><div class="post-actions"><button class="action ${liked?"liked":""}" data-like="${p.id}" ${ownPost&&!adminCanLikeOwn?"disabled title=\"You cannot like your own post\"":""}>${liked?"♥":"♡"} ${p.likes?.length||0} likes</button><span class="small muted">${p.comments?.length||0} comments</span><button class="reportbtn" data-report="${p.id}">Report</button></div><div class="comments">${(p.comments||[]).slice(-3).map(c=>`<div class="comment-line"><b>@${esc(c.profiles?.username||"user")}</b> ${esc(c.body)} ${c.user_id===user?.id?`<button class="reportbtn" data-delete-comment="${c.id}">Delete</button>`:""}</div>`).join("")}<input maxlength="250" placeholder="Write a comment…" data-comment="${p.id}"><button data-send="${p.id}">Send</button></div></div>`;target.appendChild(el)})}
 document.addEventListener("click",async e=>{
  const like=e.target.dataset.like;if(like){if(!user)return alert("Sign in to like posts.");const {data:existing,error:findError}=await db.from("likes").select("id").eq("post_id",like).eq("user_id",user.id).maybeSingle();if(findError)return alert("Could not check your like: "+findError.message);const result=existing?await db.from("likes").delete().eq("id",existing.id):await db.from("likes").insert({post_id:like,user_id:user.id});if(result.error)alert("Like failed: "+result.error.message);await loadPosts()}
  const deleteComment=e.target.dataset.deleteComment;if(deleteComment){if(!user)return alert("Sign in first.");if(!confirm("Delete your comment?"))return;const {error}=await db.from("comments").delete().eq("id",deleteComment).eq("user_id",user.id);if(error)alert("Could not delete comment: "+error.message);else await loadPosts()}
