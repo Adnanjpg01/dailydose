@@ -38,7 +38,7 @@ $("switchAuth").onclick=e=>{e.preventDefault();setAuthMode("signup")};
 function notify(msg){$("postMessage").textContent=msg}
 async function refreshUser(){if(!db){$("accountArea").innerHTML='<button class="outline" id="signInBtn">Sign in</button>';$("signInBtn").onclick=()=>panel("authPanel",true);return}
  const {data:{session}}=await db.auth.getSession();user=session?.user||null;profile=null;
- if(user){const {data}=await db.from("profiles").select("*").eq("id",user.id).maybeSingle();profile=data;startResetNoticeUpdates();$("accountArea").innerHTML=`<button class="profile-account" data-view="profile">@${esc(profile?.username||"member")}</button>`;const accountProfile=document.querySelector("#accountArea [data-view=profile]");if(accountProfile)accountProfile.onclick=()=>show("profile");$("adminNav").classList.toggle("hidden",(!profile?.is_admin||profile?.is_banned))}
+ if(user){const {data}=await db.from("profiles").select("*").eq("id",user.id).maybeSingle();profile=data;startResetNoticeUpdates();$("accountArea").innerHTML="";$("adminNav").classList.toggle("hidden",(!profile?.is_admin||profile?.is_banned))}
  else{if(resetNoticeTimer)clearInterval(resetNoticeTimer);resetNoticeTimer=null;$("accountArea").innerHTML='<button class="outline" id="signInBtn">Sign in</button>';$("signInBtn").onclick=()=>panel("authPanel",true);$("adminNav").classList.add("hidden")}
 }
 $("authForm").onsubmit=async e=>{e.preventDefault();if(!db)return alert("DailyDose is not connected to Supabase.");const username=$("username").value.trim(),password=$("password").value;
