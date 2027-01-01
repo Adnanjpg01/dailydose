@@ -17,6 +17,7 @@ $("postBtn").onclick=$("heroPost").onclick=$("challengePost").onclick=()=>{if(!u
 $("closePost").onclick=()=>panel("postPanel",false);
 function setAuthMode(mode){authMode=mode;$("authTitle").textContent=mode==="login"?"Welcome back":"Create your account";$("authSubmit").textContent=mode==="login"?"Sign in":"Create account";$("usernameWrap").classList.toggle("hidden",mode==="login");$("authSwitch").innerHTML=mode==="login"?'New here? <a href="#" id="switchAuth">Create an account</a>':'Already joined? <a href="#" id="switchAuth">Sign in</a>';$("switchAuth").onclick=e=>{e.preventDefault();setAuthMode(authMode==="login"?"signup":"login")}}
 $("switchAuth").onclick=e=>{e.preventDefault();setAuthMode("signup")};
+$("googleSignIn").onclick=async()=>{if(!db)return alert("DailyDose is not connected to Supabase.");const {error}=await db.auth.signInWithOAuth({provider:"google",options:{redirectTo:window.location.origin}});if(error)alert("Google sign-in is not configured yet: "+error.message)};
 function notify(msg){$("postMessage").textContent=msg}
 async function refreshUser(){if(!db){$("accountArea").innerHTML='<button class="outline" id="signInBtn">Sign in</button>';$("signInBtn").onclick=()=>panel("authPanel",true);return}
  const {data:{session}}=await db.auth.getSession();user=session?.user||null;profile=null;
