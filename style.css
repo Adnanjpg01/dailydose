@@ -89,10 +89,10 @@ footer{display:none}
 body{padding-bottom:58px}
 @media(max-width:600px){.simple-topbar{padding:7px 15px}.simple-post-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:2px}.simple-post-grid .post-body{padding:7px 5px 10px}.simple-post-grid .post h3{font-size:11px}.prompt-strip{padding:13px 2px}.bottom-nav{height:58px}}
 
-/* Home: vertical, scrollable social feed instead of a tiled gallery */
+/* Home: vertical scrollable feed with photos scaled to fit the viewing area */
 .simple-post-grid{display:flex!important;flex-direction:column!important;gap:22px!important;max-width:620px!important;margin:14px auto 40px!important}
 .simple-post-grid .post{width:100%!important;border:1px solid #eee!important;border-radius:10px!important;background:#fff!important;overflow:hidden!important}
-.simple-post-grid .post>img{display:block;width:100%!important;aspect-ratio:4/5!important;max-height:760px!important;object-fit:cover!important}
+.simple-post-grid .post>img{display:block;width:100%!important;height:min(65vh,650px)!important;aspect-ratio:auto!important;max-height:65vh!important;object-fit:contain!important;background:#f7f7f7!important}
 .simple-post-grid .post-body{padding:12px 14px 15px!important}
 .simple-post-grid .post-meta{display:flex;justify-content:space-between;align-items:center;font-size:12px!important}
 .simple-post-grid .post h3{font-size:14px!important;line-height:1.45;margin:9px 0!important;font-weight:500!important}
@@ -108,6 +108,6 @@ body{padding-bottom:58px}
  .prompt-strip{padding:13px 15px!important}
  .simple-post-grid{width:100%!important;max-width:none!important;margin:10px auto 35px!important;gap:14px!important}
  .simple-post-grid .post{border-left:0!important;border-right:0!important;border-radius:0!important}
- .simple-post-grid .post>img{aspect-ratio:4/5!important;max-height:none!important}
+ .simple-post-grid .post>img{width:100%!important;height:min(58vh,560px)!important;aspect-ratio:auto!important;max-height:58vh!important;object-fit:contain!important}
  .simple-post-grid .post-body{padding:10px 14px 14px!important}
 }
