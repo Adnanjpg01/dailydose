@@ -111,3 +111,7 @@ body{padding-bottom:58px}
  .simple-post-grid .post>img{width:100%!important;height:min(58vh,560px)!important;aspect-ratio:auto!important;max-height:58vh!important;object-fit:contain!important}
  .simple-post-grid .post-body{padding:10px 14px 14px!important}
 }
+
+/* Force feed photos to stay within the visible screen area */
+#posts article.post>img.feed-photo{display:block!important;width:100%!important;height:auto!important;max-height:55svh!important;max-height:55vh!important;aspect-ratio:auto!important;object-fit:contain!important;background:#f5f5f5!important}
+@media(max-width:600px){#posts article.post>img.feed-photo{max-height:52svh!important;max-height:52vh!important}}
