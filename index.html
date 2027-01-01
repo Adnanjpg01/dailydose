@@ -10,7 +10,7 @@
 <body>
 <header class="topbar">
  <a class="brand" href="#" aria-label="DailyDose home">daily<span>dose</span><i>✳</i></a>
- <nav><button data-view="feed" class="nav active">Explore</button><button data-view="profile" class="nav">Profile</button><button data-view="challenge" class="nav">Today</button><button data-view="vote" class="nav">Vote</button><button data-view="leaderboard" class="nav">Top 10</button><button data-view="guide" class="nav">How it works</button><button data-view="admin" class="nav hidden" id="adminNav">Admin</button></nav>
+ <nav><button data-view="feed" class="nav active">Explore</button><button data-view="profile" class="nav">Profile</button><button data-view="challenge" class="nav">Today</button><button data-view="vote" class="nav">Vote</button><button data-view="leaderboard" class="nav">Top 10</button><button data-view="admin" class="nav hidden" id="adminNav">Admin</button></nav>
  <div id="accountArea"><button class="outline" id="signInBtn">Sign in</button></div>
 </header>
 <main>
@@ -31,12 +31,14 @@
 
  <section id="profile" class="view hidden">
   <div class="profile-header">
+   <button class="profile-menu-trigger" id="profileMenuTrigger" aria-label="Open profile menu" aria-expanded="false"><span></span><span></span><span></span></button>
    <img id="profileAvatar" class="profile-avatar" alt="Profile picture">
    <div class="profile-info"><p class="eyebrow">CREATOR PROFILE</p><h2 id="profileName">@creator</h2><p id="profileBio" class="muted">No bio yet.</p><div class="profile-stats"><span><b id="profilePostCount">0</b> posts</span><span><b id="profileLikeCount">0</b> likes</span></div><button class="outline hidden" id="editProfileBtn">Edit profile</button></div>
   </div>
   <div class="section-title"><div><p class="eyebrow">YOUR GALLERY</p><h2>Posts<span>.</span></h2></div></div>
   <div id="profilePosts" class="profile-grid"><div class="empty">Loading profile…</div></div>
  </section>
+ <div id="profileMenuShade" class="profile-menu-shade hidden"></div><aside id="profileMenu" class="profile-menu hidden" aria-label="Profile menu"><div class="profile-menu-top"><span>Menu</span><button class="x" id="closeProfileMenu" aria-label="Close menu">×</button></div><button class="profile-menu-item" id="menuHowItWorks">How it works <span>›</span></button><button class="profile-menu-item logout-item" id="menuLogout">Log out <span>↗</span></button></aside>
  <section id="editProfilePanel" class="panel hidden"><div class="panel-head"><h2>Edit profile</h2><button class="x" id="closeEditProfile">×</button></div>
   <form id="editProfileForm"><label>Username<input id="editUsername" minlength="3" maxlength="20" pattern="[A-Za-z0-9_]+" required></label>
    <label>Bio<textarea id="editBio" maxlength="160" rows="3" placeholder="Tell people a little about yourself"></textarea></label>
