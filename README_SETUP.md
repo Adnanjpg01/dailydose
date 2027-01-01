@@ -13,7 +13,7 @@ This package upgrades the first prototype into a connected MVP structure with:
 ## Important honest status
 This is a deployable MVP codebase, not a fully audited commercial social network. It still needs live testing in your own Supabase project, legal/privacy pages tailored to your operation, production-grade image scanning, spam/rate limiting, appeals, account deletion, and monitoring. Do not invite the public until you have tested the security policies and moderation process.
 
-The database rollover function calculates the previous day's leaderboard and selects the winning topic. You must schedule it daily. If it is not scheduled, daily leaderboard/topic rotation will not happen automatically.
+The database rollover function calculates the previous day's leaderboard and selects the winning topic. The bootstrap schema now installs a daily pg_cron job at 00:05 India time (18:35 UTC). Verify the job is active after setup; without it, leaderboard/topic rotation will not happen automatically.
 
 ## A. Create Supabase backend
 1. Sign up at https://supabase.com/ and create a project. Keep your account credentials private.
@@ -27,19 +27,13 @@ The database rollover function calculates the previous day's leaderboard and sel
 8. Add today's first topic in SQL Editor:
    `insert into public.daily_topics(challenge_date,topic,description) values ((now() at time zone 'Asia/Kolkata')::date,'A NEW PERSPECTIVE','Show something ordinary in an unexpected way.');`
 
-## B. Schedule daily automation
-Supabase Dashboard → Integrations / Extensions: enable `pg_cron` (if available on your plan/project).
-Supabase SQL Editor, run:
+## B. Verify daily automation
+The schema creates the `pg_cron` extension and schedules `dailydose-daily-close` for 18:35 UTC (00:05 Asia/Kolkata). Verify it in Supabase SQL Editor:
 ```sql
-select cron.schedule(
- 'dailydose-daily-close',
- '35 18 * * *',
- $$select public.close_daily_cycle((now() at time zone 'Asia/Kolkata')::date - 1);$$
-);
+select jobname, schedule, active from cron.job
+where jobname = 'dailydose-daily-close';
 ```
-Supabase pg_cron uses UTC by default: 18:35 UTC is 00:05 in India. Verify your project's cron timezone before relying on this schedule. Check jobs with `select * from cron.job;` and run a manual test:
-`select public.close_daily_cycle((now() at time zone 'Asia/Kolkata')::date - 1);`
-Do not repeatedly run the same date after new votes unless you intentionally want to recalculate. The close function is designed to be rerunnable for leaderboard rows, but the topic insert will not overwrite a topic already set.
+The job should show `active = true`. The close function is safe to rerun for leaderboard rows; it does not overwrite a topic already set for that date.
 
 ## C. Publish on GitHub Pages for free
 1. Sign in/create an account at https://github.com/.
