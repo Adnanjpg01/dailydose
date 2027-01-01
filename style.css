@@ -88,3 +88,26 @@ main{max-width:900px;padding:0 16px}
 footer{display:none}
 body{padding-bottom:58px}
 @media(max-width:600px){.simple-topbar{padding:7px 15px}.simple-post-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:2px}.simple-post-grid .post-body{padding:7px 5px 10px}.simple-post-grid .post h3{font-size:11px}.prompt-strip{padding:13px 2px}.bottom-nav{height:58px}}
+
+/* Home: vertical, scrollable social feed instead of a tiled gallery */
+.simple-post-grid{display:flex!important;flex-direction:column!important;gap:22px!important;max-width:620px!important;margin:14px auto 40px!important}
+.simple-post-grid .post{width:100%!important;border:1px solid #eee!important;border-radius:10px!important;background:#fff!important;overflow:hidden!important}
+.simple-post-grid .post>img{display:block;width:100%!important;aspect-ratio:4/5!important;max-height:760px!important;object-fit:cover!important}
+.simple-post-grid .post-body{padding:12px 14px 15px!important}
+.simple-post-grid .post-meta{display:flex;justify-content:space-between;align-items:center;font-size:12px!important}
+.simple-post-grid .post h3{font-size:14px!important;line-height:1.45;margin:9px 0!important;font-weight:500!important}
+.simple-post-grid .post-actions{display:flex;align-items:center;gap:14px;margin-top:10px!important;flex-wrap:wrap}
+.simple-post-grid .action{font-size:13px!important}
+.simple-post-grid .comments{display:block!important;margin-top:12px}
+.simple-post-grid .comments input{width:calc(100% - 65px);padding:9px;border:1px solid #eee;border-radius:7px}
+.simple-post-grid .comments button[data-send]{padding:8px 10px}
+.simple-post-grid .comment-line{font-size:12px;margin:6px 0}
+@media(max-width:600px){
+ main{padding:0 0!important}
+ .simple-feed{padding:0!important}
+ .prompt-strip{padding:13px 15px!important}
+ .simple-post-grid{width:100%!important;max-width:none!important;margin:10px auto 35px!important;gap:14px!important}
+ .simple-post-grid .post{border-left:0!important;border-right:0!important;border-radius:0!important}
+ .simple-post-grid .post>img{aspect-ratio:4/5!important;max-height:none!important}
+ .simple-post-grid .post-body{padding:10px 14px 14px!important}
+}
