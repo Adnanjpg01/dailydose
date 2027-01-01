@@ -71,11 +71,12 @@ async function loadProfile(targetId){
  if(!rows.length){$("profilePosts").innerHTML='<div class="empty">No posts yet. Share your first image from Explore.</div>';return}
  for(const p of rows){
   const url=await signedImage(p.storage_path);
-  const card=document.createElement("article");card.className="profile-tile";
-  card.innerHTML='<img src="'+esc(url)+'" alt="Post image"><div class="profile-tile-overlay"><span>♥ '+(p.likes?.length||0)+'</span><span>'+esc(p.status||"")+'</span></div>';
+  const card=document.createElement("button");card.type="button";card.className="profile-tile";card.dataset.openProfilePost=p.id;card.setAttribute("aria-label","Open post");
+  card.innerHTML='<img src="'+esc(url)+'" alt="Post image"><span class="profile-tile-overlay"><span>♥ '+(p.likes?.length||0)+'</span><span>'+esc(p.status||"")+'</span></span>';
   $("profilePosts").appendChild(card);
  }
 }
+$("closeProfilePostDetail").onclick=()=>panel("profilePostDetail",false);
 $("editProfileBtn").onclick=()=>{if(!user||profileTargetId!==user.id)return;$("editUsername").value=profile?.username||"";$("editBio").value=profile?.bio||"";$("editAvatar").value="";$("profileEditMessage").textContent="";panel("editProfilePanel",true)};
 $("closeEditProfile").onclick=()=>panel("editProfilePanel",false);
 $("editProfileForm").onsubmit=async e=>{
@@ -94,6 +95,14 @@ $("editProfileForm").onsubmit=async e=>{
 
 async function loadTopic(){if(!db){$("todayTopic").textContent="Your next creative prompt";return}const {data,error}=await db.from("daily_topics").select("*").eq("challenge_date",today()).maybeSingle();$("todayTopic").textContent=data?.topic||"A topic is on its way";$("topicDescription").textContent=data?.description||"The next topic will appear when the community vote closes.";if(error)console.warn(error)}
 async function signedImage(path){const {data,error}=await db.storage.from("post-images").createSignedUrl(path,3600);return error?"":data.signedUrl}
+async function openProfilePost(postId){
+ const {data:p,error}=await db.from("posts").select("id,user_id,storage_path,caption,post_type,status,created_at,likes(user_id),comments(id,body,user_id)").eq("id",postId).maybeSingle();
+ if(error||!p){$("profilePostDetailBody").innerHTML='<p class="empty">This post could not be opened.</p>';panel("profilePostDetail",true);return}
+ const [url,personResult]=await Promise.all([signedImage(p.storage_path),db.from("profiles").select("username").eq("id",p.user_id).maybeSingle()]);
+ const who=personResult.data?.username||"creator";
+ $("profilePostDetailBody").innerHTML='<img class="profile-post-detail-image" src="'+esc(url)+'" alt="Post image"><div class="post-body"><div class="post-meta"><span>@'+esc(who)+'</span><span>'+esc(p.status||"")+'</span></div><h3>'+esc(p.caption||"Untitled moment")+'</h3><p class="small muted">'+new Date(p.created_at).toLocaleDateString()+' · '+(p.likes?.length||0)+' likes · '+(p.comments?.length||0)+' comments</p></div>';
+ panel("profilePostDetail",true);
+}
 async function loadPosts(){if(!db){$("posts").innerHTML='<div class="empty">Connect Supabase using SETUP.md to activate the community.</div>';return}
  let q=db.from("posts").select("id,user_id,storage_path,caption,post_type,created_at,likes(user_id),comments(id,body,user_id)").eq("status","approved").order("created_at",{ascending:false}).limit(60);
  if(filter==="challenge")q=q.eq("post_type","challenge");if(filter==="community")q=q.eq("post_type","community");
@@ -105,6 +114,8 @@ async function loadPosts(){if(!db){$("posts").innerHTML='<div class="empty">Conn
 }
 function renderPosts(posts,target){target.innerHTML=posts.length?"":'<div class="empty">No approved images yet. Be the first to share a perspective.</div>';posts.forEach(p=>{const liked=p.likes?.some(l=>l.user_id===user?.id);const ownPost=p.user_id===user?.id;const adminCanLikeOwn=!!profile?.is_admin;const el=document.createElement("article");el.className="post";el.innerHTML=`<img class="feed-photo" src="${p.image_url}" alt="Community image" style="display:block;width:100%;height:auto;max-height:55vh;object-fit:contain;background:#f5f5f5"><div class="post-body"><div class="post-meta"><button class="profile-link" data-profile="${p.user_id}">@${esc(p.profiles?.username||"creator")}</button><span>${p.post_type==="challenge"?"DAILY CHALLENGE":"COMMUNITY"}</span></div><h3>${esc(p.caption||"Untitled moment")}</h3><div class="post-actions"><button class="action ${liked?"liked":""}" data-like="${p.id}" ${ownPost&&!adminCanLikeOwn?"disabled title=\"You cannot like your own post\"":""}>${liked?"♥":"♡"} ${p.likes?.length||0} likes</button><span class="small muted">${p.comments?.length||0} comments</span><button class="reportbtn" data-report="${p.id}">Report</button></div><div class="comments">${(p.comments||[]).slice(-3).map(c=>`<div class="comment-line"><b>@${esc(c.profiles?.username||"user")}</b> ${esc(c.body)} ${c.user_id===user?.id?`<button class="reportbtn" data-delete-comment="${c.id}">Delete</button>`:""}</div>`).join("")}<input maxlength="250" placeholder="Write a comment…" data-comment="${p.id}"><button data-send="${p.id}">Send</button></div></div>`;target.appendChild(el)})}
 document.addEventListener("click",async e=>{
+ const profilePost=e.target.closest("[data-open-profile-post]")?.dataset.openProfilePost;
+ if(profilePost){await openProfilePost(profilePost);return}
  const like=e.target.dataset.like;if(like){if(!user)return alert("Sign in to like posts.");const {data:existing,error:findError}=await db.from("likes").select("id").eq("post_id",like).eq("user_id",user.id).maybeSingle();if(findError)return alert("Could not check your like: "+findError.message);const result=existing?await db.from("likes").delete().eq("id",existing.id):await db.from("likes").insert({post_id:like,user_id:user.id});if(result.error)alert("Like failed: "+result.error.message);await loadPosts()}
  const deleteComment=e.target.dataset.deleteComment;if(deleteComment){if(!user)return alert("Sign in first.");if(!confirm("Delete your comment?"))return;const {error}=await db.from("comments").delete().eq("id",deleteComment).eq("user_id",user.id);if(error)alert("Could not delete comment: "+error.message);else await loadPosts()}
  const send=e.target.dataset.send;if(send){if(!user)return alert("Sign in to comment.");const input=document.querySelector(`[data-comment="${send}"]`);if(!input.value.trim())return;const {error}=await db.from("comments").insert({post_id:send,user_id:user.id,body:input.value.trim()});if(error)alert(error.message);else await loadPosts()}
