@@ -199,7 +199,30 @@ document.querySelectorAll("[data-board-date]").forEach(b=>b.onclick=()=>loadLead
 async function loadAdmin(){if(!profile?.is_admin||profile?.is_banned)return $("pendingPosts").innerHTML='<div class="empty">Admin access required.</div>';
  const {data:posts,error:postError}=await db.from("posts").select("id,user_id,storage_path,caption,post_type,created_at").eq("status","pending").order("created_at");if(postError){$("pendingPosts").innerHTML=`<div class="empty">${esc(postError.message)}</div>`;return}const adminIds=[...new Set((posts||[]).map(p=>p.user_id).filter(Boolean))];const {data:adminPeople}=adminIds.length?await db.from("profiles").select("id,username").in("id",adminIds):{data:[]};const adminNames=Object.fromEntries((adminPeople||[]).map(x=>[x.id,x.username]));$("pendingPosts").innerHTML="";
  for(const p of posts||[]){const url=await signedImage(p.storage_path);const el=document.createElement("article");el.className="post";el.innerHTML=`<img src="${url}"><div class="post-body"><b>@${esc(adminNames[p.user_id]||"member")}</b><p>${esc(p.caption)}</p><div class="admin-actions"><button class="approve" data-approve="${p.id}">Approve</button><button class="reject" data-reject="${p.id}">Reject</button></div></div>`;$("pendingPosts").appendChild(el)}
- const {data:reports,error:reportError}=await db.from("reports").select("id,reason,status,created_at,posts(caption,id)").eq("status","open").order("created_at");if(reportError){$("reportsList").innerHTML=`<div class="empty">${esc(reportError.message)}</div>`;return}$("reportsList").innerHTML=(reports||[]).map(r=>`<div class="proposal"><div><b>${esc(r.reason)}</b><div class="small muted">${esc(r.posts?.caption||"Image post")} · ${r.created_at.slice(0,10)}</div></div><button data-resolve="${r.id}">Resolve</button></div>`).join("")||'<div class="empty">No open reports.</div>'}
+ const {data:reports,error:reportError}=await db.from("reports").select("id,reason,status,created_at,posts(caption,id)").eq("status","open").order("created_at");if(reportError){$("reportsList").innerHTML=`<div class="empty">${esc(reportError.message)}</div>`;return}$("reportsList").innerHTML=(reports||[]).map(r=>`<div class="proposal"><div><b>${esc(r.reason)}</b><div class="small muted">${esc(r.posts?.caption||"Image post")} · ${r.created_at.slice(0,10)}</div></div><button data-resolve="${r.id}">Resolve</button></div>`).join("")||'<div class="empty">No open reports.</div>';await loadFeedbackInbox()}
+async function loadFeedbackInbox(){
+ if(!profile?.is_admin||profile?.is_banned)return;
+ const {data,error}=await db.from("user_feedback").select("id,user_id,category,message,status,created_at,profiles(username)").order("created_at",{ascending:false}).limit(100);
+ const box=$("feedbackInbox");if(error){box.innerHTML='<div class="empty">Could not load messages: '+esc(error.message)+'</div>';return}
+ $("feedbackNewCount").textContent=(data||[]).filter(x=>x.status==="new").length;
+ box.innerHTML=(data||[]).map(f=>'<article class="feedback-message"><div class="feedback-message-head"><b>'+esc(f.category)+'</b><span>'+esc(f.status)+'</span></div><p>'+esc(f.message).replace(/\n/g,"<br>")+'</p><div class="small muted">From @'+esc(f.profiles?.username||"member")+' · '+new Date(f.created_at).toLocaleString()+'</div><label class="small muted">Status <select data-feedback-status="'+f.id+'"><option value="new" '+(f.status==="new"?"selected":"")+'>New</option><option value="reviewed" '+(f.status==="reviewed"?"selected":"")+'>Reviewed</option><option value="planned" '+(f.status==="planned"?"selected":"")+'>Planned</option><option value="done" '+(f.status==="done"?"selected":"")+'>Done</option></select></label></article>').join("")||'<div class="empty">Your inbox is empty.</div>';
+}
+$("feedbackForm").onsubmit=async e=>{
+ e.preventDefault();if(!user)return panel("authPanel",true);
+ const btn=$("sendFeedbackBtn");btn.disabled=true;$("feedbackMessage").textContent="Sending…";
+ const {error}=await db.from("user_feedback").insert({user_id:user.id,category:$("feedbackCategory").value,message:$("feedbackText").value.trim()});
+ btn.disabled=false;
+ if(error){$("feedbackMessage").textContent="Could not send: "+error.message;return}
+ $("feedbackText").value="";$("feedbackMessage").textContent="Sent! Your message has been delivered to the admin inbox.";
+};
+$("refreshFeedback").onclick=loadFeedbackInbox;
+document.addEventListener("change",async e=>{
+ const id=e.target.dataset.feedbackStatus;if(!id)return;
+ if(!profile?.is_admin)return;
+ const {error}=await db.from("user_feedback").update({status:e.target.value}).eq("id",id);
+ if(error)alert("Could not update message: "+error.message);
+ await loadFeedbackInbox();
+});
 document.addEventListener("click",async e=>{const id=e.target.dataset.approve||e.target.dataset.reject;if(id){const status=e.target.dataset.approve?"approved":"rejected";const {error}=await db.from("posts").update({status,moderated_at:new Date().toISOString(),moderated_by:user.id}).eq("id",id);if(error)alert("Moderation failed: "+error.message);await loadAdmin();await loadPosts()}const rid=e.target.dataset.resolve;if(rid){const {error}=await db.from("reports").update({status:"resolved",resolved_at:new Date().toISOString(),resolved_by:user.id}).eq("id",rid);if(error)alert("Could not resolve report: "+error.message);await loadAdmin()}});
 $("topicForm").onsubmit=async e=>{e.preventDefault();if(!profile?.is_admin)return;const {error}=await db.from("daily_topics").upsert({challenge_date:today(),topic:$("adminTopic").value.trim(),description:$("adminDescription").value.trim()},{onConflict:"challenge_date"});$("adminMessage").textContent=error?error.message:"Today's topic has been published.";await loadTopic()};
 $("refreshAdmin").onclick=loadAdmin;
