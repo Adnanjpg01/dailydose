@@ -19,6 +19,7 @@ function startResetNoticeUpdates(){if(resetNoticeTimer)clearInterval(resetNotice
 $("profileMenuTrigger").onclick=()=>{const opening=$("profileMenu").classList.contains("hidden");panel("profileMenu",opening);panel("profileMenuShade",opening);$("profileMenuTrigger").setAttribute("aria-expanded",String(opening))};
 $("closeProfileMenu").onclick=closeProfileMenu;$("profileMenuShade").onclick=closeProfileMenu;
 $("menuHowItWorks").onclick=()=>{closeProfileMenu();show("guide")};
+ $("menuFeedback").onclick=()=>{closeProfileMenu();show("feedback")};
 $("menuChangePassword").onclick=()=>{closeProfileMenu();$("changePasswordMessage").textContent="";$("changePasswordForm").reset();panel("passwordPanel",true)};
 $("closePasswordPanel").onclick=()=>panel("passwordPanel",false);
 $("changePasswordForm").onsubmit=async e=>{e.preventDefault();if(!user)return;const a=$("changePasswordNew").value,b=$("changePasswordConfirm").value;if(a.length<8||a.length>72)return $("changePasswordMessage").textContent="Password must be 8–72 characters.";if(a!==b)return $("changePasswordMessage").textContent="The passwords do not match.";$("changePasswordSubmit").disabled=true;$("changePasswordMessage").textContent="Updating…";const {error}=await db.auth.updateUser({password:a});$("changePasswordSubmit").disabled=false;$("changePasswordMessage").textContent=error?error.message:"Password changed successfully.";if(!error){$("changePasswordForm").reset();setTimeout(()=>panel("passwordPanel",false),1200)}};
