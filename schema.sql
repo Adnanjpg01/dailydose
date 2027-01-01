@@ -22,6 +22,7 @@ begin
 end $$;
 drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created after insert on auth.users for each row execute procedure public.handle_new_user();
+revoke all on function public.handle_new_user() from public, anon, authenticated;
 
 create table if not exists public.daily_topics(
  id bigint generated always as identity primary key,
@@ -111,9 +112,13 @@ create table if not exists public.reports(
 create or replace function public.is_admin() returns boolean language sql stable security definer set search_path=public as $$
  select exists(select 1 from public.profiles where id=auth.uid() and is_admin=true and is_banned=false)
 $$;
-create or replace function public.is_active_user() returns boolean language sql stable security definer set search_path=public as $$
+create or replace function public.is_active_user() returns boolean language sql stable security definer set search_path=public as $
  select exists(select 1 from public.profiles where id=auth.uid() and is_banned=false)
-$$;
+$;
+revoke all on function public.is_admin() from public, anon;
+grant execute on function public.is_admin() to authenticated;
+revoke all on function public.is_active_user() from public, anon;
+grant execute on function public.is_active_user() to authenticated;
 
 alter table public.profiles enable row level security;
 alter table public.daily_topics enable row level security;
@@ -209,7 +214,16 @@ begin
  end if;
 end $$;
 revoke all on function public.close_daily_cycle(date) from public,anon,authenticated;
--- Only the database owner / service role should run the rollover function via scheduled SQL.
+-- Schedule the daily rollover at 00:05 India time (18:35 UTC).
+create extension if not exists pg_cron with schema pg_catalog;
+do $
+begin
+ if not exists (select 1 from cron.job where jobname='dailydose-daily-close') then
+  perform cron.schedule('dailydose-daily-close','35 18 * * *',
+   'select public.close_daily_cycle((now() at time zone ''Asia/Kolkata'')::date - 1);');
+ end if;
+end $;
+-- Only the database owner / scheduled job should run the rollover function.
 
 -- Bootstrap first topic manually after deployment:
 -- insert into public.daily_topics(challenge_date,topic,description)
