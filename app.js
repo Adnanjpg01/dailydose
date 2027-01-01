@@ -42,16 +42,22 @@ async function openNotifications(){
  if(!user){panel("authPanel",true);return}
  panel("notificationPanel",true);
  $("notificationList").innerHTML='<div class="empty">Loading notifications…</div>';
- const {data,error}=await db.from("notifications").select("id,actor_id,type,rank_date,rank,created_at,read_at").order("created_at",{ascending:false}).limit(50);
+ const {data,error}=await db.from("notifications").select("id,actor_id,type,rank_date,rank,body,created_at,read_at").order("created_at",{ascending:false}).limit(50);
  if(error){$("notificationList").innerHTML='<div class="empty">Could not load notifications. Please try again.</div>';return}
  const actorIds=[...new Set((data||[]).map(n=>n.actor_id).filter(Boolean))];
  const {data:people}=actorIds.length?await db.from("profiles").select("id,username").in("id",actorIds):{data:[]};
  const names=Object.fromEntries((people||[]).map(p=>[p.id,p.username]));
  $("notificationList").innerHTML=(data||[]).map(n=>{
-  const title=n.type==="follow"?"New follower":"You made the Top 10!";
-  const detail=n.type==="follow"?"@"+(names[n.actor_id]||"Someone")+" started following you.":"You ranked #"+n.rank+" for "+n.rank_date+".";
-  return '<article class="notification-item '+(n.read_at?"":"unread")+'"><b>'+title+'</b><p>'+esc(detail)+'</p><small>'+new Date(n.created_at).toLocaleString()+'</small></article>';
- }).join("")||'<div class="empty">No notifications yet. New followers and Top 10 achievements will appear here.</div>';
+  const titles={follow:"New follower",top10:"Top 10 achievement",like:"New like",comment:"New comment",announcement:"DailyDose announcement"};
+  const details={
+   follow:"@"+(names[n.actor_id]||"Someone")+" started following you.",
+   top10:"You ranked #"+n.rank+" for "+n.rank_date+".",
+   like:"@"+(names[n.actor_id]||"Someone")+" liked your post.",
+   comment:"@"+(names[n.actor_id]||"Someone")+" commented on your post.",
+   announcement:n.body||"A new update from DailyDose."
+  };
+  return '<article class="notification-item '+(n.read_at?"":"unread")+'"><b>'+esc(titles[n.type]||"Notification")+'</b><p>'+esc(details[n.type]||n.body||"You have a new notification.")+'</p><small>'+new Date(n.created_at).toLocaleString()+'</small></article>';
+ }).join("")||'<div class="empty">No notifications yet. Updates from followers, posts and DailyDose will appear here.</div>';
  const unread=(data||[]).filter(n=>!n.read_at).map(n=>n.id);
  if(unread.length){const {error:markError}=await db.from("notifications").update({read_at:new Date().toISOString()}).in("id",unread);if(!markError)refreshNotificationBadge()}
 }
@@ -232,6 +238,16 @@ async function loadAdmin(){if(!profile?.is_admin||profile?.is_banned)return $("p
  const {data:posts,error:postError}=await db.from("posts").select("id,user_id,storage_path,caption,post_type,created_at").eq("status","pending").order("created_at");if(postError){$("pendingPosts").innerHTML=`<div class="empty">${esc(postError.message)}</div>`;return}const adminIds=[...new Set((posts||[]).map(p=>p.user_id).filter(Boolean))];const {data:adminPeople}=adminIds.length?await db.from("profiles").select("id,username").in("id",adminIds):{data:[]};const adminNames=Object.fromEntries((adminPeople||[]).map(x=>[x.id,x.username]));$("pendingPosts").innerHTML="";
  for(const p of posts||[]){const url=await signedImage(p.storage_path);const el=document.createElement("article");el.className="post";el.innerHTML=`<img src="${url}"><div class="post-body"><b>@${esc(adminNames[p.user_id]||"member")}</b><p>${esc(p.caption)}</p><div class="admin-actions"><button class="approve" data-approve="${p.id}">Approve</button><button class="reject" data-reject="${p.id}">Reject</button></div></div>`;$("pendingPosts").appendChild(el)}
  const {data:reports,error:reportError}=await db.from("reports").select("id,reason,status,created_at,posts(caption,id)").eq("status","open").order("created_at");if(reportError){$("reportsList").innerHTML=`<div class="empty">${esc(reportError.message)}</div>`;return}$("reportsList").innerHTML=(reports||[]).map(r=>`<div class="proposal"><div><b>${esc(r.reason)}</b><div class="small muted">${esc(r.posts?.caption||"Image post")} · ${r.created_at.slice(0,10)}</div></div><button data-resolve="${r.id}">Resolve</button></div>`).join("")||'<div class="empty">No open reports.</div>';await loadFeedbackInbox()}
+$("announcementForm").onsubmit=async e=>{
+ e.preventDefault();if(!profile?.is_admin||profile?.is_banned)return;
+ const btn=$("sendAnnouncementBtn"),message=$("announcementText").value.trim();
+ if(message.length<5||message.length>500)return $("announcementMessage").textContent="Write 5–500 characters.";
+ btn.disabled=true;$("announcementMessage").textContent="Sending announcement…";
+ const {error}=await db.from("admin_announcements").insert({created_by:user.id,message});
+ btn.disabled=false;
+ $("announcementMessage").textContent=error?"Could not send: "+error.message:"Announcement sent to all active members.";
+ if(!error)$("announcementText").value="";
+};
 async function loadFeedbackInbox(){
  if(!profile?.is_admin||profile?.is_banned)return;
  const {data,error}=await db.from("user_feedback").select("id,user_id,category,message,status,created_at,profiles(username)").order("created_at",{ascending:false}).limit(100);
