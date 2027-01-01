@@ -38,3 +38,21 @@
 .detail-content{padding:0 18px 18px;border-top:1px solid var(--line)}
 .detail-content .leader-list,.detail-content .proposal-list{margin-top:12px}
 @media(max-width:600px){.today-feature{align-items:flex-start;flex-direction:column;padding:18px}.explore-extras{grid-template-columns:1fr;gap:9px}.today-feature .primary{width:100%}}
+
+
+/* Dedicated leaderboard page */
+.leaderboard-heading{padding:12px 0 26px}
+.leaderboard-heading h2{margin-bottom:4px}
+.leaderboard-card,.vote-card{background:#fff;border:1px solid var(--line);border-radius:9px;padding:clamp(18px,3vw,30px);margin:18px 0 24px}
+.leaderboard-card-head{display:flex;align-items:center;justify-content:space-between}
+.leaderboard-card-head h3,.vote-card h3{font-size:23px;letter-spacing:-.8px;margin:5px 0 14px}
+.trophy-mark{font-size:38px;background:#f5f6e9;border-radius:50%;width:64px;height:64px;display:grid;place-items:center}
+.board-tabs{display:flex;gap:8px;border-bottom:1px solid var(--line);padding:8px 0 15px}
+.leaderboard-card .leader-list{margin-top:14px}
+.leaderboard-card .leader-row:first-child{border-left:4px solid #d9bd55}
+.leaderboard-card .leader-row:nth-child(2){border-left:4px solid #b8c0c4}
+.leaderboard-card .leader-row:nth-child(3){border-left:4px solid #c68c64}
+.vote-card{background:#e9eedf;border-color:#e0e6d5}
+.vote-card .proposal{border-color:#e6e9df}
+.vote-card .inline-form{max-width:700px}
+@media(max-width:600px){.leaderboard-card,.vote-card{padding:17px}.leader-row{flex-wrap:wrap}.leader-row .small{display:none}}
