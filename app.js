@@ -180,11 +180,17 @@ async function openProfilePost(postId){
  panel("profilePostDetail",true);
 }
 async function loadPosts(){if(!db){$("posts").innerHTML='<div class="empty">Connect Supabase using SETUP.md to activate the community.</div>';return}
- let q=db.from("posts").select("id,user_id,storage_path,caption,post_type,created_at,likes(user_id),comments(id,body,user_id)").eq("status","approved").order("created_at",{ascending:false}).limit(60);
+ let q=db.from("posts").select("id,user_id,storage_path,caption,post_type,created_at,likes(user_id),comments(id,body,user_id)").eq("status","approved").order("created_at",{ascending:false}).limit(200);
  if(filter==="challenge")q=q.eq("post_type","challenge");if(filter==="community")q=q.eq("post_type","community");
  const {data,error}=await q;if(error){$("posts").innerHTML=`<div class="empty">${esc(error.message)}</div>`;return}
  const ids=[...new Set((data||[]).flatMap(p=>[p.user_id,...(p.comments||[]).map(c=>c.user_id)]).filter(Boolean))];const {data:people}=ids.length?await db.from("profiles").select("id,username").in("id",ids):{data:[]};const names=Object.fromEntries((people||[]).map(x=>[x.id,x.username]));const rows=(data||[]).map(p=>({...p,profiles:{username:names[p.user_id]},comments:(p.comments||[]).map(c=>({...c,profiles:{username:names[c.user_id]}}))}));const enriched=await Promise.all(rows.map(async p=>({...p,image_url:await signedImage(p.storage_path)})));
- renderPosts(enriched,$("posts"));renderPosts(enriched.filter(p=>p.post_type==="challenge"&&new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(p.created_at))===today()),$("challengePosts"));
+ // Put unseen posts first in newest-first order. Shuffle the rest; when caught up, shuffle everything.
+ const seenKey="dailydose_seen_posts_v1";let seen=[];try{seen=JSON.parse(localStorage.getItem(seenKey)||"[]")}catch{seen=[]}
+ const seenSet=new Set(seen);const fresh=enriched.filter(p=>!seenSet.has(p.id)).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));const older=enriched.filter(p=>seenSet.has(p.id));
+ const shuffle=list=>{const copy=[...list];for(let i=copy.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[copy[i],copy[j]]=[copy[j],copy[i]]}return copy};
+ const feedOrder=fresh.length?[...fresh,...shuffle(older)]:shuffle(enriched);
+ try{localStorage.setItem(seenKey,JSON.stringify([...new Set([...seen,...enriched.map(p=>p.id)])].slice(-1000)))}catch{}
+ renderPosts(feedOrder,$("posts"));renderPosts(enriched.filter(p=>p.post_type==="challenge"&&new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(p.created_at))===today()),$("challengePosts"));
  const {data:mine}=user?await db.from("posts").select("id,status").eq("user_id",user.id).gte("created_at",today()+"T00:00:00+05:30").lt("created_at",tomorrow()+"T00:00:00+05:30").maybeSingle():{data:null};
  $("postStatus").textContent=mine?`You've posted today (${mine.status}). Your next post slot opens tomorrow.`:"You have one image post available today.";
 }
