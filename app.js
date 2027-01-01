@@ -49,7 +49,7 @@ async function loadProfile(targetId){
  $("profileBio").textContent=person.bio||"No bio yet.";
  $("profileAvatar").src=person.avatar_url?db.storage.from("avatars").getPublicUrl(person.avatar_url).data.publicUrl:"";
  $("profileAvatar").classList.toggle("avatar-empty",!person.avatar_url);
- $("editProfileBtn").classList.toggle("hidden",targetId!==user?.id);
+ $("editProfileBtn").classList.toggle("hidden",targetId!==user?.id);$("profileMenuTrigger").classList.toggle("hidden",targetId!==user?.id);
  const {data:items,error}=await db.from("posts").select("id,user_id,storage_path,caption,post_type,status,created_at,likes(user_id)").eq("user_id",targetId).order("created_at",{ascending:false}).limit(60);
  if(error){$("profilePosts").innerHTML='<div class="empty">'+esc(error.message)+'</div>';return}
  const rows=(items||[]).filter(p=>targetId===user?.id||p.status==="approved");
