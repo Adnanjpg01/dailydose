@@ -56,3 +56,35 @@
 .vote-card .proposal{border-color:#e6e9df}
 .vote-card .inline-form{max-width:700px}
 @media(max-width:600px){.leaderboard-card,.vote-card{padding:17px}.leader-row{flex-wrap:wrap}.leader-row .small{display:none}}
+
+/* Clean Instagram-inspired Explore */
+body{background:#fff;color:#171717}
+.simple-topbar{height:60px;min-height:60px;padding:8px max(16px,calc((100vw - 900px)/2));background:#fff;border-bottom:1px solid #eee;backdrop-filter:none}
+.simple-topbar .brand{font-size:25px}
+.home-actions{display:flex;align-items:center;gap:14px}
+.icon-button{width:38px;height:38px;border:0;background:transparent;color:#171717;font-size:29px;line-height:1;cursor:pointer}
+#accountArea .profile-account{font-size:0;width:34px;height:34px;border-radius:50%;border:1px solid #ddd}
+#accountArea .profile-account:after{content:"◯";font-size:21px}
+#accountArea .outline{padding:8px 12px}
+main{max-width:900px;padding:0 16px}
+.simple-feed{padding:0 0 40px}
+.prompt-strip{display:flex;align-items:center;gap:10px;padding:15px 2px;border-bottom:1px solid #eee;min-height:54px}
+.prompt-strip span{font:10px 'DM Mono';letter-spacing:1px;color:#888;white-space:nowrap}
+.prompt-strip strong{font-size:14px;font-weight:700;letter-spacing:-.2px}
+.simple-post-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;margin-top:3px}
+.simple-post-grid .post{border:0;border-radius:0;background:#fff;overflow:hidden}
+.simple-post-grid .post>img{aspect-ratio:1/1;object-fit:cover}
+.simple-post-grid .post-body{padding:9px 7px 12px}
+.simple-post-grid .post-meta{font-size:9px}
+.simple-post-grid .post h3{font-size:12px;font-weight:500;margin:6px 0}
+.simple-post-grid .post-actions{gap:9px;margin-top:6px;flex-wrap:wrap}
+.simple-post-grid .action{font-size:11px}
+.simple-post-grid .comments{display:none}
+.simple-post-grid .reportbtn{font-size:10px}
+.bottom-nav{position:fixed;z-index:8;bottom:0;left:0;right:0;height:58px;background:#fff;border-top:1px solid #eee;display:flex;justify-content:center;gap:0;padding:3px max(8px,calc((100vw - 900px)/2));}
+.bottom-nav .nav{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:0;background:transparent;font-size:20px;color:#777;padding:4px}
+.bottom-nav .nav span{font-size:10px;font-weight:500}
+.bottom-nav .nav.active{color:#111;background:transparent}
+footer{display:none}
+body{padding-bottom:58px}
+@media(max-width:600px){.simple-topbar{padding:7px 15px}.simple-post-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:2px}.simple-post-grid .post-body{padding:7px 5px 10px}.simple-post-grid .post h3{font-size:11px}.prompt-strip{padding:13px 2px}.bottom-nav{height:58px}}
