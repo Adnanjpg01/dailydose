@@ -9,8 +9,8 @@ const today=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"n
 const shiftDate=(n)=>{const [y,m,d]=today().split("-").map(Number);const dt=new Date(Date.UTC(y,m-1,d+n));return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth()+1).padStart(2,"0")}-${String(dt.getUTCDate()).padStart(2,"0")}`};
 const tomorrow=()=>shiftDate(1),yesterday=()=>shiftDate(-1);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-function show(id){document.querySelectorAll(".view").forEach(v=>v.classList.add("hidden"));$(id).classList.remove("hidden");document.querySelectorAll(".nav").forEach(b=>b.classList.toggle("active",b.dataset.view===id));if(id==="admin")loadAdmin();if(id==="profile"){if(!user){panel("authPanel",true);show("feed");return}loadProfile(user.id)}}
-document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>show(b.dataset.view));
+function show(id){document.querySelectorAll(".view").forEach(v=>v.classList.add("hidden"));$(id).classList.remove("hidden");document.querySelectorAll(".nav").forEach(b=>b.classList.toggle("active",b.dataset.view===id));if(id==="admin")loadAdmin();if(id==="profile"){if(!user){panel("authPanel",true);show("feed");return}loadProfile(profileTargetId||user.id)}}
+document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{if(b.dataset.view==="profile")profileTargetId=user?.id||null;show(b.dataset.view)});
 function panel(id,on){$(id).classList.toggle("hidden",!on)}
 $("signInBtn").onclick=()=>panel("authPanel",true);$("closeAuth").onclick=()=>panel("authPanel",false);
 $("postBtn").onclick=$("heroPost").onclick=$("challengePost").onclick=()=>{if(!user){panel("authPanel",true);return}panel("postPanel",true)};
@@ -46,7 +46,7 @@ async function loadProfile(targetId){
  $("editProfileBtn").classList.toggle("hidden",targetId!==user?.id);
  const {data:items,error}=await db.from("posts").select("id,user_id,storage_path,caption,post_type,status,created_at,likes(user_id)").eq("user_id",targetId).order("created_at",{ascending:false}).limit(60);
  if(error){$("profilePosts").innerHTML='<div class="empty">'+esc(error.message)+'</div>';return}
- const rows=items||[];
+ const rows=(items||[]).filter(p=>targetId===user?.id||p.status==="approved");
  $("profilePostCount").textContent=rows.length;
  $("profileLikeCount").textContent=rows.reduce((n,p)=>n+(p.likes?.length||0),0);
  $("profilePosts").innerHTML="";
