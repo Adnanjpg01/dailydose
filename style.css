@@ -115,3 +115,5 @@ body{padding-bottom:58px}
 /* Force feed photos to stay within the visible screen area */
 #posts article.post>img.feed-photo{display:block!important;width:100%!important;height:auto!important;max-height:55svh!important;max-height:55vh!important;aspect-ratio:auto!important;object-fit:contain!important;background:#f5f5f5!important}
 @media(max-width:600px){#posts article.post>img.feed-photo{max-height:52svh!important;max-height:52vh!important}}
+
+.profile-tile{border:0;padding:0;display:block;width:100%;cursor:pointer;font:inherit}.profile-tile:focus-visible{outline:3px solid var(--orange);outline-offset:2px}.profile-tile img{display:block}.profile-post-detail{width:min(620px,94vw);padding:18px;max-height:92vh}.profile-post-detail-image{display:block;width:100%;height:auto;max-height:68vh;object-fit:contain;background:#f1f1ec;margin-top:12px}.profile-post-detail .post-body{padding:12px 2px 2px}
