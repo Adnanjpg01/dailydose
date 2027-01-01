@@ -12,6 +12,12 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 function show(id){document.querySelectorAll(".view").forEach(v=>v.classList.add("hidden"));$(id).classList.remove("hidden");document.querySelectorAll(".nav").forEach(b=>b.classList.toggle("active",b.dataset.view===id));if(id==="admin")loadAdmin();if(id==="profile"){if(!user){panel("authPanel",true);show("feed");return}loadProfile(profileTargetId||user.id)}}
 document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{if(b.dataset.view==="profile")profileTargetId=user?.id||null;show(b.dataset.view)});
 function panel(id,on){$(id).classList.toggle("hidden",!on)}
+function closeProfileMenu(){panel("profileMenu",false);panel("profileMenuShade",false);$("profileMenuTrigger").setAttribute("aria-expanded","false")}
+$("profileMenuTrigger").onclick=()=>{const opening=$("profileMenu").classList.contains("hidden");panel("profileMenu",opening);panel("profileMenuShade",opening);$("profileMenuTrigger").setAttribute("aria-expanded",String(opening))};
+$("closeProfileMenu").onclick=closeProfileMenu;$("profileMenuShade").onclick=closeProfileMenu;
+$("menuHowItWorks").onclick=()=>{closeProfileMenu();show("guide")};
+$("menuLogout").onclick=async()=>{closeProfileMenu();if(!user)return;const {error}=await db.auth.signOut();if(error)return alert("Could not log out: "+error.message);location.reload()};
+
 $("signInBtn").onclick=()=>panel("authPanel",true);$("closeAuth").onclick=()=>panel("authPanel",false);
 $("postBtn").onclick=$("heroPost").onclick=$("challengePost").onclick=()=>{if(!user){panel("authPanel",true);return}panel("postPanel",true)};
 $("closePost").onclick=()=>panel("postPanel",false);
@@ -20,7 +26,7 @@ $("switchAuth").onclick=e=>{e.preventDefault();setAuthMode("signup")};
 function notify(msg){$("postMessage").textContent=msg}
 async function refreshUser(){if(!db){$("accountArea").innerHTML='<button class="outline" id="signInBtn">Sign in</button>';$("signInBtn").onclick=()=>panel("authPanel",true);return}
  const {data:{session}}=await db.auth.getSession();user=session?.user||null;profile=null;
- if(user){const {data}=await db.from("profiles").select("*").eq("id",user.id).maybeSingle();profile=data;$("accountArea").innerHTML=`<button class="profile-account" data-view="profile">@${esc(profile?.username||"member")}</button> <button class="outline" id="logout">Log out</button>`;$("logout").onclick=async()=>{await db.auth.signOut();location.reload()};const accountProfile=document.querySelector("#accountArea [data-view=profile]");if(accountProfile)accountProfile.onclick=()=>show("profile");$("adminNav").classList.toggle("hidden",(!profile?.is_admin||profile?.is_banned))}
+ if(user){const {data}=await db.from("profiles").select("*").eq("id",user.id).maybeSingle();profile=data;$("accountArea").innerHTML=`<button class="profile-account" data-view="profile">@${esc(profile?.username||"member")}</button> <button class="outline" id="logout">Log out</button>`;const accountProfile=document.querySelector("#accountArea [data-view=profile]");if(accountProfile)accountProfile.onclick=()=>show("profile");$("adminNav").classList.toggle("hidden",(!profile?.is_admin||profile?.is_banned))}
  else{$("accountArea").innerHTML='<button class="outline" id="signInBtn">Sign in</button>';$("signInBtn").onclick=()=>panel("authPanel",true);$("adminNav").classList.add("hidden")}
 }
 $("authForm").onsubmit=async e=>{e.preventDefault();if(!db)return alert("DailyDose is not connected to Supabase.");const username=$("username").value.trim(),password=$("password").value;
