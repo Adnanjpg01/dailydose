@@ -182,3 +182,7 @@ body{padding-bottom:58px}
 .infinite-blast strong{display:block;font-size:clamp(32px,9vw,76px);line-height:1.02}
 .infinite-blast p{font-size:clamp(18px,4vw,30px);line-height:1.35}
 @media(max-width:600px){#infinite{padding:20px 12px 36px}#infinite .infinite-stage{height:170px}#infinite .infinite-button{width:160px;height:62px}}
+
+/* Round red Infinite Button */
+#infinite .infinite-button{width:150px!important;height:150px!important;border-radius:50%!important;border:2px solid #111!important;background:#e52222!important;color:#fff!important;}
+@media(max-width:600px){#infinite .infinite-button{width:140px!important;height:140px!important}}
