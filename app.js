@@ -322,7 +322,7 @@ $("infiniteButton").onclick=async()=>{
  const b=$("infiniteButton");if(b.disabled)return;b.disabled=true;b.classList.add("pressed");
  const s=infiniteStore();s.clicks++;const day=today();if(s.lastDay!==day){s.streak=s.lastDay===shiftDate(-1)?s.streak+1:1;s.lastDay=day}
  const e=pickInfiniteEvent();if(!s.found.includes(e.id))s.found.push(e.id);saveInfiniteStore(s);renderInfiniteProfile();renderInfiniteEvent(e);
- $("infiniteClickCount").textContent=s.clicks.toLocaleString();$("infiniteLastEvent").textContent=e.rarity.toUpperCase()+" DISCOVERY";
+ $("infiniteLastEvent").textContent=e.rarity.toUpperCase()+" · "+e.title;
  if(db){const {data,error}=await db.rpc("record_infinite_button_click");if(!error)$("infiniteGlobalClicks").textContent=Number(data).toLocaleString();else $("infiniteGlobalClicks").textContent="Retry later"}
  setTimeout(()=>{b.disabled=false;b.classList.remove("pressed")},350);
 };
