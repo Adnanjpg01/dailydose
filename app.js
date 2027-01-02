@@ -287,7 +287,7 @@ function saveInfiniteStore(s){localStorage.setItem(infiniteStoreKey,JSON.stringi
 function renderInfiniteProfile(){const s=infiniteStore();$("infinitePersonalClicks").textContent=s.clicks;$("infiniteDiscoveries").textContent=s.found.length;$("infiniteCollection").innerHTML=s.found.length?s.found.map(id=>{const e=infiniteEvents.find(x=>x.id===id);return e?'<span class="infinite-badge" title="'+esc(e.title)+'">'+(e.rarity==="legendary"?"👑":e.rarity==="epic"?"💎":e.rarity==="rare"?"🌟":"✦")+' '+esc(e.title)+'</span>':""}).join(""):'<p class="muted small">Your discoveries will appear here.</p>'}
 async function loadInfiniteStats(){if(!db){$("infiniteGlobalClicks").textContent="—";return}const {data,error}=await db.rpc("get_infinite_button_clicks");if(error){$("infiniteGlobalClicks").textContent="Unavailable";console.warn(error.message);return}$("infiniteGlobalClicks").textContent=Number(data).toLocaleString()}
 function pickInfiniteEvent(){
- const roll=Math.random();let rarity=roll<.002?"legendary":roll<.012?"epic":roll<.07?"rare":roll<.32?"uncommon":"common";
+ const roll=Math.random();let rarity=roll<.001?"legendary":roll<.011?"epic":roll<.07?"rare":roll<.32?"uncommon":"common";
  const pool=infiniteEvents.filter(e=>e.rarity===rarity);return pool[Math.floor(Math.random()*pool.length)]||infiniteEvents[Math.floor(Math.random()*infiniteEvents.length)];
 }
 let infiniteTimer=null;
