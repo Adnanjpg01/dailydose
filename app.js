@@ -249,24 +249,63 @@ $("proposalForm").onsubmit=async e=>{
 };
 
 /* The Infinite Button — mini experiences, rare discoveries and community counter. */
-const infiniteEvents=[
-{title:"Did you know?",text:"A day on Venus is longer than its year. Venus rotates so slowly that one full spin takes longer than one trip around the Sun."},
-{title:"Random fact",text:"Wombat poop is cube-shaped. Nature really invented dice."},
-{title:"A terrible joke",text:"Why did the bicycle fall over? Because it was two-tired."},
-{title:"Brain snack",text:"Honey can stay edible for thousands of years when sealed and stored properly."},
-{title:"Dad joke",text:"I only know 25 letters of the alphabet. I don't know y."},
-{title:"Wait, what?",text:"Sharks are older than trees."},
-{title:"Tiny fact",text:"Bananas are berries in botanical terms, but strawberries aren't."},
-{title:"Comedy break",text:"My bed and I are perfect for each other, but my alarm clock keeps trying to break us up."},
-{title:"Space fact",text:"Sunlight takes about 8 minutes and 20 seconds to reach Earth."},
-{title:"One for your brain",text:"The Eiffel Tower can become slightly taller in hot weather because metal expands when heated."},
-{title:"Bad joke incoming",text:"What do you call fake spaghetti? An impasta."},
-{title:"Animal fact",text:"An octopus has three hearts and blue blood."},
-{title:"Random thought",text:"Somewhere, someone is having the best day of their life and doesn't even know it yet."},
-{title:"Quick laugh",text:"I asked my dog what's two minus two. He said nothing."},
-{title:"Ocean fact",text:"The ocean contains underwater waterfalls, formed by differences in water temperature and salinity."},
-{title:"A little reminder",text:"You are legally allowed to take a break. This button checked."}
+const infiniteCategories=[
+{kind:"ROAST",items:[
+["Friendly fire","Your brain has 47 tabs open and somehow all of them are buffering."],
+["Friendly fire","You bring everyone so much joy… when you leave the room."],
+["Friendly fire","If procrastination were an Olympic sport, you'd start training tomorrow."],
+["Friendly fire","You're not the sharpest tool in the shed, but at least you're in the shed."],
+["Friendly fire","Your Wi-Fi signal has more connections than you."],
+["Friendly fire","You have something on your chin… no, the third one."],
+["Friendly fire","Your confidence is inspiring. Your decisions are a separate matter."],
+["Friendly fire","You could trip over a wireless connection."],
+["Friendly fire","You're proof that autocorrect cannot fix everything."],
+["Friendly fire","Somewhere, a participation trophy is looking for you."],
+["Friendly fire","You have the energy of a phone at 1% that refuses to charge."],
+["Friendly fire","Your common sense is on airplane mode."]
+]},
+{kind:"SCREEN BLAST",items:[
+["BREAKING NEWS","A penguin has reviewed your search history. It is concerned."],
+["SYSTEM ALERT","Your coolness trial period has expired."],
+["URGENT","This is your reminder to drink water. Yes, right now."],
+["PLOT TWIST","You are the main character. The budget is just very low."],
+["WARNING","A suspiciously confident potato is approaching."],
+["BIG ANNOUNCEMENT","Somewhere, a cat just ignored you professionally."],
+["COSMIC MESSAGE","The universe said: take a snack break."],
+["EMERGENCY BROADCAST","You have been selected for absolutely no reason."]
+]},
+{kind:"FAMOUS QUOTE",items:[
+["Mahatma Gandhi","“Be the change that you wish to see in the world.”"],
+["Albert Einstein","“Life is like riding a bicycle. To keep your balance, you must keep moving.”"],
+["Oscar Wilde","“Be yourself; everyone else is already taken.”"],
+["Nelson Mandela","“It always seems impossible until it's done.”"],
+["Maya Angelou","“Nothing will work unless you do.”"],
+["Confucius","“It does not matter how slowly you go as long as you do not stop.”"],
+["Martin Luther King Jr.","“The time is always right to do what is right.”"],
+["Lao Tzu","“A journey of a thousand miles begins with a single step.”"]
+]},
+{kind:"GENERAL KNOWLEDGE",items:[
+["Space","A day on Venus is longer than its year."],
+["Animals","An octopus has three hearts."],
+["Geography","The Pacific Ocean is the largest ocean on Earth."],
+["Science","Lightning is hotter than the surface of the Sun."],
+["Nature","Wombats produce cube-shaped droppings."],
+["History","The University of Oxford is older than the Aztec Empire."],
+["Human body","The adult human body usually has 206 bones."],
+["Space","Sunlight takes about 8 minutes and 20 seconds to reach Earth."],
+["Animals","A group of flamingos is called a flamboyance."],
+["Nature","Bananas are botanically berries, while strawberries are not."],
+["Geography","Mount Everest is the highest mountain above sea level."],
+["Science","Water expands when it freezes."]
+]}
 ];
+function blastInfiniteEvent(e){
+ const overlay=document.createElement("div");overlay.className="infinite-blast";overlay.innerHTML='<div><small>'+esc(e.kind)+'</small><strong>'+esc(e.title)+'</strong><p>'+esc(e.text)+'</p></div>';
+ document.body.appendChild(overlay);requestAnimationFrame(()=>overlay.classList.add("show"));setTimeout(()=>{overlay.classList.remove("show");setTimeout(()=>overlay.remove(),250)},1550);
+}
+async function loadInfiniteStats(){if(!db){$("infiniteGlobalClicks").textContent="—";return}const {data,error}=await db.rpc("get_infinite_button_clicks");if(error){$("infiniteGlobalClicks").textContent="Unavailable";console.warn(error.message);return}$("infiniteGlobalClicks").textContent=Number(data).toLocaleString()}
+function renderInfiniteEvent(e){$("infiniteResult").innerHTML='<small>'+esc(e.kind)+'</small><h2>'+esc(e.title)+'</h2><p>'+esc(e.text)+'</p>'}
+$("infiniteButton").onclick=async()=>{const b=$("infiniteButton");if(b.disabled)return;b.disabled=true;b.classList.add("pressed");const category=infiniteCategories[Math.floor(Math.random()*infiniteCategories.length)];const e=category.items[Math.floor(Math.random()*category.items.length)];renderInfiniteEvent({...e,kind:category.kind});if(category.kind==="SCREEN BLAST")blastInfiniteEvent({...e,kind:category.kind});if(db){const {data,error}=await db.rpc("record_infinite_button_click");if(!error)$("infiniteGlobalClicks").textContent=Number(data).toLocaleString();else $("infiniteGlobalClicks").textContent="Unavailable"}setTimeout(()=>{b.disabled=false;b.classList.remove("pressed")},350)};
 async function loadInfiniteStats(){if(!db){$("infiniteGlobalClicks").textContent="—";return}const {data,error}=await db.rpc("get_infinite_button_clicks");if(error){$("infiniteGlobalClicks").textContent="Unavailable";console.warn(error.message);return}$("infiniteGlobalClicks").textContent=Number(data).toLocaleString()}
 function renderInfiniteEvent(e){$("infiniteResult").innerHTML='<h2>'+esc(e.title)+'</h2><p>'+esc(e.text)+'</p>'}
 $("infiniteButton").onclick=async()=>{const b=$("infiniteButton");if(b.disabled)return;b.disabled=true;b.classList.add("pressed");const e=infiniteEvents[Math.floor(Math.random()*infiniteEvents.length)];renderInfiniteEvent(e);if(db){const {data,error}=await db.rpc("record_infinite_button_click");if(!error)$("infiniteGlobalClicks").textContent=Number(data).toLocaleString();else $("infiniteGlobalClicks").textContent="Unavailable"}setTimeout(()=>{b.disabled=false;b.classList.remove("pressed")},350)};
