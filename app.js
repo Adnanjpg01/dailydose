@@ -223,7 +223,7 @@ async function loadProposals(){
  $("voteNotice").textContent=user?(myVote?"Your vote is saved. You can vote once per day.":"Choose one proposal. You get one vote per day."):"Sign in to vote. Everyone gets one vote per day.";
  $("proposals").innerHTML=(data||[]).map(p=>{
   const count=p.votes?.length||0, chosen=myVote?.proposal_id===p.id;
-  return '<div class="proposal"><div><b>'+esc(p.topic)+'</b><div class="small muted">Proposed by @'+esc(p.profiles?.username||"creator")+' · '+count+' votes</div></div><button data-vote="'+p.id+'" class="'+(chosen?"voted":"")+'" '+(!user||myVote?"disabled":"")+'>'+(chosen?"Your vote":myVote?"Vote closed":"Vote")+'</button></div>';
+  return '<div class="proposal"><div><b>'+esc(p.topic)+'</b><div class="small muted">Proposed by @'+esc(p.profiles?.username||"creator")+' · '+count+' votes</div></div><button data-vote="'+p.id+'" class="'+(chosen?"voted":"")+'" '+(myVote?"disabled":"")+'>'+(chosen?"Your vote":myVote?"Vote closed":user?"Vote":"Sign in to vote")+'</button></div>';
  }).join("")||'<div class="empty">No topic proposals are open yet. New proposals can be submitted by yesterday’s Top 10.</div>';
  document.querySelectorAll("[data-vote]").forEach(b=>b.onclick=async()=>{
   if(!user){panel("authPanel",true);return}
