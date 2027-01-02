@@ -162,3 +162,23 @@ body{padding-bottom:58px}
 .infinite-answer{display:flex;gap:8px;flex-wrap:wrap;margin:15px 0}.infinite-answer input{flex:1;min-width:130px;padding:11px;border:1px solid #ffffff33;border-radius:8px;background:#11111d;color:white}.infinite-answer small{flex-basis:100%;color:#d7d1ff}.infinite-choices{display:grid;gap:8px;margin:15px 0}.infinite-choices button,.infinite-share,.catch-star{padding:11px 14px;border:1px solid #ffffff30;border-radius:9px;background:#ffffff12;color:#fff;text-align:left;cursor:pointer}.infinite-share{margin-top:14px;font-size:12px}.catch-star{font-size:34px;text-align:center;display:block;margin:10px auto}.reaction-ready{background:#15803d!important;color:#fff!important}.success{color:#a6f0bd!important}.memory-sequence{font-size:28px;letter-spacing:10px}.infinite-collection-card{margin-top:18px;padding:20px;background:#ffffff0b;border:1px solid #ffffff20;border-radius:14px;text-align:left}.infinite-collection-head{display:flex;justify-content:space-between;align-items:center}.infinite-collection-head h3{margin:3px 0 12px}.infinite-collection-head span{font-size:28px;color:#c5c0ff}.infinite-collection{display:flex;flex-wrap:wrap;gap:7px}.infinite-badge{font-size:11px;padding:7px 9px;border-radius:30px;background:#ffffff14;border:1px solid #ffffff20}.infinite-footnote{font-size:10px;color:#9894ad;margin-top:14px}.infinite-glitch #infinite{filter:hue-rotate(70deg);transform:skewX(1deg)}.infinite-confetti{position:fixed;z-index:100;inset:0;pointer-events:none;display:grid;place-items:center;font-size:clamp(30px,10vw,90px);letter-spacing:12px;color:#c9baff;text-shadow:0 0 30px #bbaaff;animation:confettiPop 1.5s ease-out forwards}@keyframes confettiPop{0%{opacity:0;transform:scale(.2) rotate(-15deg)}30%{opacity:1;transform:scale(1.1)}100%{opacity:0;transform:scale(1.8) rotate(20deg)}}
 .bottom-nav .nav[data-view="infinite"]{font-size:24px}.bottom-nav .nav[data-view="infinite"].active{color:#766cff}
 @media(max-width:600px){#infinite{padding:26px 12px 35px;border-radius:0;margin:0 -0px}.infinite-stage{height:250px}.infinite-button{width:138px;height:138px}.infinite-orbit{width:205px;height:205px}.orbit-two{width:245px;height:245px}.infinite-result{padding:17px}.infinite-heading h1{letter-spacing:-2px}}
+
+/* Infinite Button — clean white page, red button */
+#infinite{background:#fff!important;color:#111!important;font-family:Arial,Helvetica,sans-serif!important;max-width:680px;margin:0 auto;padding:24px 16px 42px;min-height:calc(100vh - 120px);text-align:center}
+#infinite .infinite-stage{height:190px;display:grid;place-items:center;margin:8px auto 0}
+#infinite .infinite-button{width:170px;height:66px;border:2px solid #111!important;border-radius:3px!important;background:#e52222!important;color:#fff!important;box-shadow:none!important;font:bold 20px Arial,sans-serif!important;letter-spacing:2px;cursor:pointer;display:block;transition:transform .08s}
+#infinite .infinite-button:active,#infinite .infinite-button.pressed{transform:translateY(3px)!important;box-shadow:none!important}
+#infinite .infinite-click-count{display:flex;align-items:baseline;justify-content:center;gap:9px;margin:4px auto 20px;color:#444}
+#infinite .infinite-click-count strong{font:bold 26px Arial,sans-serif;color:#111}
+#infinite .infinite-click-count span{font:11px Arial,sans-serif;letter-spacing:1px}
+#infinite .infinite-result{max-width:520px;min-height:100px;margin:0 auto;padding:18px 14px;background:#fff!important;border:1px solid #ddd!important;border-radius:0!important;box-shadow:none!important;text-align:center}
+#infinite .infinite-result small{font:bold 11px Arial,sans-serif;letter-spacing:1px;color:#d11}
+#infinite .infinite-result h2{font:bold 21px Arial,sans-serif;color:#111;margin:8px 0}
+#infinite .infinite-result p{font:16px/1.55 Arial,sans-serif;color:#333;margin:0}
+.infinite-blast{position:fixed;z-index:9999;inset:0;background:#e52222;color:white;display:grid;place-items:center;text-align:center;padding:24px;opacity:0;transform:scale(.65);transition:opacity .12s,transform .18s;font-family:Arial,sans-serif;pointer-events:none}
+.infinite-blast.show{opacity:1;transform:scale(1)}
+.infinite-blast>div{max-width:650px}
+.infinite-blast small{display:block;font-weight:bold;letter-spacing:3px;font-size:13px;margin-bottom:20px}
+.infinite-blast strong{display:block;font-size:clamp(32px,9vw,76px);line-height:1.02}
+.infinite-blast p{font-size:clamp(18px,4vw,30px);line-height:1.35}
+@media(max-width:600px){#infinite{padding:20px 12px 36px}#infinite .infinite-stage{height:170px}#infinite .infinite-button{width:160px;height:62px}}
