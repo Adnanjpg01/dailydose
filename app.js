@@ -9,7 +9,7 @@ const today=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"n
 const shiftDate=(n)=>{const [y,m,d]=today().split("-").map(Number);const dt=new Date(Date.UTC(y,m-1,d+n));return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth()+1).padStart(2,"0")}-${String(dt.getUTCDate()).padStart(2,"0")}`};
 const tomorrow=()=>shiftDate(1),yesterday=()=>shiftDate(-1);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-function show(id){document.querySelectorAll(".view").forEach(v=>v.classList.add("hidden"));$(id).classList.remove("hidden");document.querySelectorAll(".nav").forEach(b=>b.classList.toggle("active",b.dataset.view===id));if(id==="admin")loadAdmin();if(id==="leaderboard"){loadLeaderboard("yesterday");loadProposals()}if(id==="search"){$("profileSearchInput").focus()}if(id==="profile"){if(!user&&profileTargetId===null){panel("authPanel",true);show("feed");return}loadProfile(profileTargetId||user?.id)}}
+function show(id){document.querySelectorAll(".view").forEach(v=>v.classList.add("hidden"));$(id).classList.remove("hidden");document.querySelectorAll(".nav").forEach(b=>b.classList.toggle("active",b.dataset.view===id));if(id==="admin")loadAdmin();if(id==="leaderboard"){loadLeaderboard("yesterday");loadProposals()}if(id==="infinite"){loadInfiniteStats();renderInfiniteProfile()}if(id==="search"){$("profileSearchInput").focus()}if(id==="profile"){if(!user&&profileTargetId===null){panel("authPanel",true);show("feed");return}loadProfile(profileTargetId||user?.id)}}
 document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{if(b.dataset.view==="profile")profileTargetId=user?.id||null;show(b.dataset.view)});
 function panel(id,on){$(id).classList.toggle("hidden",!on)}
 function closeProfileMenu(){panel("profileMenu",false);panel("profileMenuShade",false);$("profileMenuTrigger").setAttribute("aria-expanded","false")}
@@ -213,15 +213,120 @@ $("postForm").onsubmit=async e=>{e.preventDefault();if(!db||!user)return alert("
  const path=`${user.id}/${crypto.randomUUID()}.${file.type.split("/")[1]}`;let {error}=await db.storage.from("post-images").upload(path,file,{contentType:file.type,upsert:false});if(error)return notify(error.message);
 const {error:pe}=await db.from("posts").insert({user_id:user.id,image_path:path,storage_path:path,caption:$("caption").value.trim(),post_type:$("postType").value,challenge_date:today()});if(pe){await db.storage.from("post-images").remove([path]);return notify(pe.message)}
  notify("Submitted for moderator review. Your daily image slot is now used.");panel("postPanel",false);await loadPosts()};
-async function loadProposals(){if(!db){$("voteNotice").textContent="Connect your account to vote.";return}
- const {data,error}=await db.from("topic_proposals").select("id,topic,user_id,profiles(username),votes(user_id)").eq("challenge_date",tomorrow()).order("created_at");if(error){$("voteNotice").textContent=error.message;return}
- $("voteNotice").textContent=`Vote for the challenge topic for ${tomorrow()}. You can vote once.`;
- $("proposals").innerHTML=(data||[]).map(p=>`<div class="proposal"><div><b>${esc(p.topic)}</b><div class="small muted">Proposed by @${esc(p.profiles?.username||"creator")} · ${p.votes?.length||0} votes</div></div><button data-vote="${p.id}" class="${p.votes?.some(v=>v.user_id===user?.id)?"voted":""}">${p.votes?.some(v=>v.user_id===user?.id)?"Voted":"Vote"}</button></div>`).join("")||'<div class="empty">No topic proposals are open yet.</div>';
- document.querySelectorAll("[data-vote]").forEach(b=>b.onclick=async()=>{if(!user)return alert("Sign in to vote.");const {error}=await db.from("votes").insert({proposal_id:b.dataset.vote,user_id:user.id,vote_date:today()});if(error)alert(error.message);await loadProposals()});
- const {data:eligible}=user?await db.from("daily_top10").select("user_id").eq("rank_date",yesterday()).eq("user_id",user.id).maybeSingle():{data:null};
- $("proposalForm").classList.toggle("hidden",!eligible);$("proposalHint").textContent=eligible?"You are in yesterday's top 10. Submit one topic proposal for the next challenge.":"Only yesterday's top 10 can propose one topic.";
+async function loadProposals(){
+ if(!db){$("voteNotice").textContent="Connect to your account to vote."; $("proposals").innerHTML='<div class="empty">Sign in to join the community vote.</div>';return}
+ $("voteNotice").textContent="Loading community proposals…";
+ const {data,error}=await db.from("topic_proposals").select("id,topic,user_id,profiles(username),votes(user_id,proposal_id,vote_date)").eq("challenge_date",tomorrow()).order("created_at");
+ if(error){$("voteNotice").textContent="Voting is temporarily unavailable: "+error.message;$("proposals").innerHTML='<div class="empty">Could not load proposals. Please refresh and try again.</div>';return}
+ const allVotes=(data||[]).flatMap(p=>p.votes||[]);
+ const myVote=allVotes.find(v=>v.user_id===user?.id&&v.vote_date===today());
+ $("voteNotice").textContent=user?(myVote?"Your vote is saved. You can vote once per day.":"Choose one proposal. You get one vote per day."):"Sign in to vote. Everyone gets one vote per day.";
+ $("proposals").innerHTML=(data||[]).map(p=>{
+  const count=p.votes?.length||0, chosen=myVote?.proposal_id===p.id;
+  return '<div class="proposal"><div><b>'+esc(p.topic)+'</b><div class="small muted">Proposed by @'+esc(p.profiles?.username||"creator")+' · '+count+' votes</div></div><button data-vote="'+p.id+'" class="'+(chosen?"voted":"")+'" '+(!user||myVote?"disabled":"")+'>'+(chosen?"Your vote":myVote?"Vote closed":"Vote")+'</button></div>';
+ }).join("")||'<div class="empty">No topic proposals are open yet. New proposals can be submitted by yesterday’s Top 10.</div>';
+ document.querySelectorAll("[data-vote]").forEach(b=>b.onclick=async()=>{
+  if(!user){panel("authPanel",true);return}
+  if(b.disabled)return;
+  b.disabled=true;b.textContent="Saving…";
+  const {error:voteError}=await db.from("votes").insert({proposal_id:b.dataset.vote,user_id:user.id,vote_date:today()});
+  if(voteError){$("voteNotice").textContent=voteError.code==="23505"?"You have already voted today.":voteError.message;await loadProposals();return}
+  $("voteNotice").textContent="Your vote has been counted. Thanks for helping choose tomorrow’s prompt!";
+  await loadProposals();
+ });
+ const {data:eligible,error:eligibilityError}=user?await db.from("daily_top10").select("user_id").eq("rank_date",yesterday()).eq("user_id",user.id).maybeSingle():{data:null,error:null};
+ $("proposalForm").classList.toggle("hidden",!eligible);
+ $("proposalHint").textContent=eligibilityError?"Could not check proposal eligibility.":eligible?"You are in yesterday’s Top 10. Submit one topic proposal for tomorrow.":"Only yesterday’s Top 10 creators can propose a topic.";
 }
-$("proposalForm").onsubmit=async e=>{e.preventDefault();if(!user)return;const {error}=await db.from("topic_proposals").insert({user_id:user.id,topic:$("proposalText").value.trim(),vote_date:today(),challenge_date:tomorrow()});if(error)alert(error.message);else{$("proposalText").value="";alert("Your topic proposal is live.")}await loadProposals()};
+$("proposalForm").onsubmit=async e=>{
+ e.preventDefault();if(!user){panel("authPanel",true);return}
+ const topic=$("proposalText").value.trim();if(topic.length<3)return $("proposalHint").textContent="Please enter at least 3 characters.";
+ const submit=$("proposalForm").querySelector("button");submit.disabled=true;submit.textContent="Submitting…";
+ const {error}=await db.from("topic_proposals").insert({user_id:user.id,topic,vote_date:today(),challenge_date:tomorrow()});
+ submit.disabled=false;submit.textContent="Submit proposal";
+ if(error){$("proposalHint").textContent=error.code==="23505"?"You have already submitted a proposal today.":error.message;return}
+ $("proposalText").value="";$("proposalHint").textContent="Your proposal is live!";await loadProposals();
+};
+
+/* The Infinite Button — mini experiences, rare discoveries and community counter. */
+const infiniteEvents=[
+ {id:"tiny-win",rarity:"common",kind:"message",title:"A tiny win",text:"You made it this far. That counts. Take the win."},
+ {id:"compliment",rarity:"common",kind:"message",title:"Official announcement",text:"Your future self just sent a message: keep going."},
+ {id:"fortune",rarity:"common",kind:"message",title:"Fortune cookie",text:"A small unexpected thing will make you smile soon."},
+ {id:"weird-fact",rarity:"common",kind:"message",title:"Brain snack",text:"Octopuses have three hearts. Two help move blood to the gills; one serves the rest of the body."},
+ {id:"plot-twist",rarity:"common",kind:"message",title:"Plot twist",text:"You thought you were pressing a button. The button thinks you are pressing it."},
+ {id:"choose",rarity:"common",kind:"choice",title:"Choose your chaos",text:"Pick your temporary superpower.",choices:["Pause time for 5 seconds","Talk to cats","Always find lost things"]},
+ {id:"riddle",rarity:"uncommon",kind:"riddle",title:"Tiny brain test",text:"What has keys but cannot open locks?",answer:"keyboard",hint:"You might be using one right now."},
+ {id:"emoji",rarity:"common",kind:"message",title:"Emoji weather",text:"Today's forecast: 40% chance of snacks, 60% chance of doing absolutely fine. ☀️"},
+ {id:"mission",rarity:"uncommon",kind:"challenge",title:"Side quest unlocked",text:"Do one kind thing for someone today. No announcement needed."},
+ {id:"no-blink",rarity:"uncommon",kind:"challenge",title:"The impossible challenge",text:"Try not to tap anything for 8 seconds. The timer starts now."},
+ {id:"reaction",rarity:"rare",kind:"reaction",title:"Reflex test",text:"Wait for the green signal, then tap as fast as you can."},
+ {id:"memory",rarity:"uncommon",kind:"memory",title:"Memory flash",text:"Memorise these symbols, then repeat them.",sequence:"★ ● ▲"},
+ {id:"coin",rarity:"common",kind:"message",title:"Coin flip",text:"The universe says: take the chance you've been overthinking."},
+ {id:"glitch",rarity:"rare",kind:"visual",title:"Reality glitch",text:"The page has briefly slipped into another dimension."},
+ {id:"confetti",rarity:"uncommon",kind:"visual",title:"Tiny celebration",text:"Confetti for absolutely no reason. You deserve it."},
+ {id:"secret",rarity:"epic",kind:"message",title:"Secret transmission",text:"If you found this, you're officially part of the curious club."},
+ {id:"legend",rarity:"legendary",kind:"message",title:"LEGENDARY DISCOVERY",text:"You found a one-in-a-thousand moment. This discovery is now in your collection."},
+ {id:"space",rarity:"rare",kind:"visual",title:"Lost in space",text:"For a moment, imagine the whole internet is quiet and you are floating among stars."},
+ {id:"would-you",rarity:"common",kind:"choice",title:"One impossible choice",text:"Which world would you visit?",choices:["A city in the clouds","An underwater library","A planet made of candy"]},
+ {id:"dad-joke",rarity:"common",kind:"message",title:"Terrible joke",text:"I told my computer I needed a break. It said: no problem, I'll go to sleep."},
+ {id:"focus",rarity:"uncommon",kind:"challenge",title:"20-second reset",text:"Relax your shoulders, take one slow breath, and look away from the screen."},
+ {id:"math",rarity:"uncommon",kind:"riddle",title:"Quick maths",text:"What is 9 × 7?",answer:"63",hint:"A little less than 70."},
+ {id:"mirror",rarity:"rare",kind:"visual",title:"Mirror universe",text:"For the next few seconds, everything feels backwards. Welcome to the other side."},
+ {id:"kindness",rarity:"common",kind:"message",title:"A message for you",text:"You don't have to have everything figured out today."},
+ {id:"tap-code",rarity:"epic",kind:"riddle",title:"Secret password",text:"Type the word hidden in this sentence: 'The key is hidden in the word INFINITE.'",answer:"infinite",hint:"Read the sentence carefully."},
+ {id:"tiny-game",rarity:"uncommon",kind:"game",title:"Catch the star",text:"Tap the star before it disappears!"},
+ {id:"lucky",rarity:"rare",kind:"message",title:"Lucky number",text:"Your lucky number today is "+(Math.floor(Math.random()*90)+10)+". Make something of it."},
+ {id:"alien",rarity:"epic",kind:"message",title:"Alien visitor",text:"👽 Earth human, your planet has been selected for a complimentary high-five."},
+ {id:"secret-door",rarity:"rare",kind:"message",title:"A door appeared",text:"Behind this door is… another door. You are getting closer. Probably."},
+ {id:"legendary-cat",rarity:"legendary",kind:"message",title:"THE CAT HAS CHOSEN YOU",text:"A mysterious cat has selected you as its favourite human. This honour cannot be returned."}
+];
+const infiniteStoreKey="dailydose_infinite_v1";
+function infiniteStore(){try{return JSON.parse(localStorage.getItem(infiniteStoreKey))||{clicks:0,found:[],streak:0,lastDay:""}}catch{return{clicks:0,found:[],streak:0,lastDay:""}}}
+function saveInfiniteStore(s){localStorage.setItem(infiniteStoreKey,JSON.stringify(s))}
+function renderInfiniteProfile(){const s=infiniteStore();$("infinitePersonalClicks").textContent=s.clicks;$("infiniteDiscoveries").textContent=s.found.length;$("infiniteCollection").innerHTML=s.found.length?s.found.map(id=>{const e=infiniteEvents.find(x=>x.id===id);return e?'<span class="infinite-badge" title="'+esc(e.title)+'">'+(e.rarity==="legendary"?"👑":e.rarity==="epic"?"💎":e.rarity==="rare"?"🌟":"✦")+' '+esc(e.title)+'</span>':""}).join(""):'<p class="muted small">Your discoveries will appear here.</p>'}
+async function loadInfiniteStats(){if(!db){$("infiniteGlobalClicks").textContent="—";return}const {data,error}=await db.rpc("record_infinite_button_click");if(error){$("infiniteGlobalClicks").textContent="Unavailable";console.warn(error.message);return}$("infiniteGlobalClicks").textContent=Number(data).toLocaleString()}
+function pickInfiniteEvent(){
+ const roll=Math.random();let rarity=roll<.002?"legendary":roll<.012?"epic":roll<.07?"rare":roll<.32?"uncommon":"common";
+ const pool=infiniteEvents.filter(e=>e.rarity===rarity);return pool[Math.floor(Math.random()*pool.length)]||infiniteEvents[Math.floor(Math.random()*infiniteEvents.length)];
+}
+let infiniteTimer=null;
+function renderInfiniteEvent(e){
+ const box=$("infiniteResult");box.className="infinite-result rarity-"+e.rarity;
+ let extra="";
+ if(e.kind==="riddle")extra='<form id="infiniteAnswerForm" class="infinite-answer"><input id="infiniteAnswer" autocomplete="off" placeholder="Your answer" required><button class="primary">Check</button><small id="infiniteAnswerFeedback"></small></form>';
+ if(e.kind==="choice")extra='<div class="infinite-choices">'+e.choices.map((c,i)=>'<button type="button" data-infinite-choice="'+i+'">'+esc(c)+'</button>').join("")+'</div>';
+ if(e.kind==="reaction")extra='<button id="reactionStart" class="primary">Start reflex test</button><p id="reactionMessage" class="small muted"></p>';
+ if(e.kind==="memory")extra='<p id="memorySequence" class="memory-sequence">'+esc(e.sequence)+'</p><button id="memoryHide" class="outline">Hide symbols</button><form id="memoryForm" class="infinite-answer hidden"><input id="memoryAnswer" placeholder="Repeat the symbols" required><button class="primary">Check</button><small id="memoryFeedback"></small></form>';
+ if(e.kind==="game")extra='<button id="catchStar" class="catch-star" aria-label="Catch the star">⭐</button><p id="catchMessage" class="small muted">You have 5 seconds.</p>';
+ if(e.kind==="challenge"&&e.id==="no-blink")extra='<button id="startWait" class="outline">Start 8-second challenge</button><p id="waitMessage" class="small muted"></p>';
+ $("infiniteResult").innerHTML='<div class="infinite-rarity">'+e.rarity.toUpperCase()+'</div><h2>'+esc(e.title)+'</h2><p>'+esc(e.text)+'</p>'+extra+'<button id="shareDiscovery" class="infinite-share">Share discovery ↗</button>';
+ if(e.kind==="visual"){document.body.classList.add("infinite-glitch");setTimeout(()=>document.body.classList.remove("infinite-glitch"),1700);if(e.id==="confetti")launchConfetti()}
+ $("infiniteAnswerForm")?.addEventListener("submit",ev=>{ev.preventDefault();const ok=$("infiniteAnswer").value.trim().toLowerCase()===(e.answer||"").toLowerCase();$("infiniteAnswerFeedback").textContent=ok?"Correct! You cracked it.":"Not quite. Hint: "+e.hint;$("infiniteAnswerFeedback").className=ok?"success":"muted small"});
+ $("infiniteAnswerForm")?.querySelector("input")?.setAttribute("aria-label","Answer");
+ $("infiniteChoices")?.addEventListener("click",()=>{});
+ document.querySelectorAll("[data-infinite-choice]").forEach(b=>b.onclick=()=>{b.parentElement.innerHTML='<p class="success">Unlocked: '+esc(e.choices[Number(b.dataset.infiniteChoice)])+'. Your imagination has excellent taste.</p>'});
+ $("reactionStart")?.addEventListener("click",()=>{
+  const b=$("reactionStart"),m=$("reactionMessage");b.disabled=true;b.textContent="Wait for green…";const delay=1200+Math.random()*3000;
+  if(infiniteTimer)clearTimeout(infiniteTimer);
+  infiniteTimer=setTimeout(()=>{b.disabled=false;b.textContent="TAP NOW!";b.classList.add("reaction-ready");const started=performance.now();b.onclick=()=>{const ms=Math.round(performance.now()-started);m.textContent="Your reaction time: "+ms+" ms";b.disabled=true;b.textContent="Nice reflexes!"}},delay);
+ });
+ $("memoryHide")?.addEventListener("click",()=>{$("memorySequence").classList.add("hidden");$("memoryForm").classList.remove("hidden")});
+ $("memoryForm")?.addEventListener("submit",ev=>{ev.preventDefault();$("memoryFeedback").textContent=$("memoryAnswer").value.replace(/\s/g,"")==="★●▲"?"Perfect memory!":"Not quite. The symbols were ★ ● ▲."});
+ $("catchStar")?.addEventListener("click",()=>{$("catchMessage").textContent="⭐ Caught! You're quick.";$("catchStar").disabled=true});
+ $("startWait")?.addEventListener("click",()=>{const b=$("startWait"),m=$("waitMessage");b.disabled=true;m.textContent="Stay still… 8";let n=8;infiniteTimer=setInterval(()=>{n--;m.textContent=n?"Stay still… "+n:"Challenge complete! You have self-control.";if(!n){clearInterval(infiniteTimer);b.disabled=false;b.textContent="Try again"}},1000)});
+ $("shareDiscovery").onclick=async()=>{const txt="I discovered '"+e.title+"' on DailyDose's Infinite Button! Try your luck: "+location.href;if(navigator.share){try{await navigator.share({title:"Infinite Button discovery",text:txt})}catch{}}else if(navigator.clipboard){await navigator.clipboard.writeText(txt);$("shareDiscovery").textContent="Copied link ✓"}};
+}
+function launchConfetti(){const layer=document.createElement("div");layer.className="infinite-confetti";layer.textContent="✦ ✧ ✦ ✧ ✦ ✧ ✦ ✧ ✦";document.body.appendChild(layer);setTimeout(()=>layer.remove(),1500)}
+$("infiniteButton").onclick=async()=>{
+ const b=$("infiniteButton");if(b.disabled)return;b.disabled=true;b.classList.add("pressed");
+ const s=infiniteStore();s.clicks++;const day=today();if(s.lastDay!==day){s.streak=s.lastDay===shiftDate(-1)?s.streak+1:1;s.lastDay=day}
+ const e=pickInfiniteEvent();if(!s.found.includes(e.id))s.found.push(e.id);saveInfiniteStore(s);renderInfiniteProfile();renderInfiniteEvent(e);
+ $("infiniteClickCount").textContent=s.clicks.toLocaleString();$("infiniteLastEvent").textContent=e.rarity.toUpperCase()+" DISCOVERY";
+ if(db){const {data,error}=await db.rpc("record_infinite_button_click");if(!error)$("infiniteGlobalClicks").textContent=Number(data).toLocaleString();else $("infiniteGlobalClicks").textContent="Retry later"}
+ setTimeout(()=>{b.disabled=false;b.classList.remove("pressed")},350);
+};
+
 let leaderboardRange="yesterday";
 async function loadLeaderboard(range=leaderboardRange){
  leaderboardRange=range;
