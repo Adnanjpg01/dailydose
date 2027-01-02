@@ -250,82 +250,26 @@ $("proposalForm").onsubmit=async e=>{
 
 /* The Infinite Button — mini experiences, rare discoveries and community counter. */
 const infiniteEvents=[
- {id:"tiny-win",rarity:"common",kind:"message",title:"A tiny win",text:"You made it this far. That counts. Take the win."},
- {id:"compliment",rarity:"common",kind:"message",title:"Official announcement",text:"Your future self just sent a message: keep going."},
- {id:"fortune",rarity:"common",kind:"message",title:"Fortune cookie",text:"A small unexpected thing will make you smile soon."},
- {id:"weird-fact",rarity:"common",kind:"message",title:"Brain snack",text:"Octopuses have three hearts. Two help move blood to the gills; one serves the rest of the body."},
- {id:"plot-twist",rarity:"common",kind:"message",title:"Plot twist",text:"You thought you were pressing a button. The button thinks you are pressing it."},
- {id:"choose",rarity:"common",kind:"choice",title:"Choose your chaos",text:"Pick your temporary superpower.",choices:["Pause time for 5 seconds","Talk to cats","Always find lost things"]},
- {id:"riddle",rarity:"uncommon",kind:"riddle",title:"Tiny brain test",text:"What has keys but cannot open locks?",answer:"keyboard",hint:"You might be using one right now."},
- {id:"emoji",rarity:"common",kind:"message",title:"Emoji weather",text:"Today's forecast: 40% chance of snacks, 60% chance of doing absolutely fine. ☀️"},
- {id:"mission",rarity:"uncommon",kind:"challenge",title:"Side quest unlocked",text:"Do one kind thing for someone today. No announcement needed."},
- {id:"no-blink",rarity:"uncommon",kind:"challenge",title:"The impossible challenge",text:"Try not to tap anything for 8 seconds. The timer starts now."},
- {id:"reaction",rarity:"rare",kind:"reaction",title:"Reflex test",text:"Wait for the green signal, then tap as fast as you can."},
- {id:"memory",rarity:"uncommon",kind:"memory",title:"Memory flash",text:"Memorise these symbols, then repeat them.",sequence:"★ ● ▲"},
- {id:"coin",rarity:"common",kind:"message",title:"Coin flip",text:"The universe says: take the chance you've been overthinking."},
- {id:"glitch",rarity:"rare",kind:"visual",title:"Reality glitch",text:"The page has briefly slipped into another dimension."},
- {id:"confetti",rarity:"uncommon",kind:"visual",title:"Tiny celebration",text:"Confetti for absolutely no reason. You deserve it."},
- {id:"secret",rarity:"epic",kind:"message",title:"Secret transmission",text:"If you found this, you're officially part of the curious club."},
- {id:"legend",rarity:"legendary",kind:"message",title:"LEGENDARY DISCOVERY",text:"You found a one-in-a-thousand moment. This discovery is now in your collection."},
- {id:"space",rarity:"rare",kind:"visual",title:"Lost in space",text:"For a moment, imagine the whole internet is quiet and you are floating among stars."},
- {id:"would-you",rarity:"common",kind:"choice",title:"One impossible choice",text:"Which world would you visit?",choices:["A city in the clouds","An underwater library","A planet made of candy"]},
- {id:"dad-joke",rarity:"common",kind:"message",title:"Terrible joke",text:"I told my computer I needed a break. It said: no problem, I'll go to sleep."},
- {id:"focus",rarity:"uncommon",kind:"challenge",title:"20-second reset",text:"Relax your shoulders, take one slow breath, and look away from the screen."},
- {id:"math",rarity:"uncommon",kind:"riddle",title:"Quick maths",text:"What is 9 × 7?",answer:"63",hint:"A little less than 70."},
- {id:"mirror",rarity:"rare",kind:"visual",title:"Mirror universe",text:"For the next few seconds, everything feels backwards. Welcome to the other side."},
- {id:"kindness",rarity:"common",kind:"message",title:"A message for you",text:"You don't have to have everything figured out today."},
- {id:"tap-code",rarity:"epic",kind:"riddle",title:"Secret password",text:"Type the word hidden in this sentence: 'The key is hidden in the word INFINITE.'",answer:"infinite",hint:"Read the sentence carefully."},
- {id:"tiny-game",rarity:"uncommon",kind:"game",title:"Catch the star",text:"Tap the star before it disappears!"},
- {id:"lucky",rarity:"rare",kind:"message",title:"Lucky number",text:"Your lucky number today is "+(Math.floor(Math.random()*90)+10)+". Make something of it."},
- {id:"alien",rarity:"epic",kind:"message",title:"Alien visitor",text:"👽 Earth human, your planet has been selected for a complimentary high-five."},
- {id:"secret-door",rarity:"rare",kind:"message",title:"A door appeared",text:"Behind this door is… another door. You are getting closer. Probably."},
- {id:"legendary-cat",rarity:"legendary",kind:"message",title:"THE CAT HAS CHOSEN YOU",text:"A mysterious cat has selected you as its favourite human. This honour cannot be returned."}
+{title:"Did you know?",text:"A day on Venus is longer than its year. Venus rotates so slowly that one full spin takes longer than one trip around the Sun."},
+{title:"Random fact",text:"Wombat poop is cube-shaped. Nature really invented dice."},
+{title:"A terrible joke",text:"Why did the bicycle fall over? Because it was two-tired."},
+{title:"Brain snack",text:"Honey can stay edible for thousands of years when sealed and stored properly."},
+{title:"Dad joke",text:"I only know 25 letters of the alphabet. I don't know y."},
+{title:"Wait, what?",text:"Sharks are older than trees."},
+{title:"Tiny fact",text:"Bananas are berries in botanical terms, but strawberries aren't."},
+{title:"Comedy break",text:"My bed and I are perfect for each other, but my alarm clock keeps trying to break us up."},
+{title:"Space fact",text:"Sunlight takes about 8 minutes and 20 seconds to reach Earth."},
+{title:"One for your brain",text:"The Eiffel Tower can become slightly taller in hot weather because metal expands when heated."},
+{title:"Bad joke incoming",text:"What do you call fake spaghetti? An impasta."},
+{title:"Animal fact",text:"An octopus has three hearts and blue blood."},
+{title:"Random thought",text:"Somewhere, someone is having the best day of their life and doesn't even know it yet."},
+{title:"Quick laugh",text:"I asked my dog what's two minus two. He said nothing."},
+{title:"Ocean fact",text:"The ocean contains underwater waterfalls, formed by differences in water temperature and salinity."},
+{title:"A little reminder",text:"You are legally allowed to take a break. This button checked."}
 ];
-const infiniteStoreKey="dailydose_infinite_v1";
-function infiniteStore(){try{return JSON.parse(localStorage.getItem(infiniteStoreKey))||{clicks:0,found:[],streak:0,lastDay:""}}catch{return{clicks:0,found:[],streak:0,lastDay:""}}}
-function saveInfiniteStore(s){localStorage.setItem(infiniteStoreKey,JSON.stringify(s))}
-function renderInfiniteProfile(){const s=infiniteStore();$("infinitePersonalClicks").textContent=s.clicks;$("infiniteDiscoveries").textContent=s.found.length;$("infiniteCollection").innerHTML=s.found.length?s.found.map(id=>{const e=infiniteEvents.find(x=>x.id===id);return e?'<span class="infinite-badge" title="'+esc(e.title)+'">'+(e.rarity==="legendary"?"👑":e.rarity==="epic"?"💎":e.rarity==="rare"?"🌟":"✦")+' '+esc(e.title)+'</span>':""}).join(""):'<p class="muted small">Your discoveries will appear here.</p>'}
 async function loadInfiniteStats(){if(!db){$("infiniteGlobalClicks").textContent="—";return}const {data,error}=await db.rpc("get_infinite_button_clicks");if(error){$("infiniteGlobalClicks").textContent="Unavailable";console.warn(error.message);return}$("infiniteGlobalClicks").textContent=Number(data).toLocaleString()}
-function pickInfiniteEvent(){
- const roll=Math.random();let rarity=roll<.001?"legendary":roll<.011?"epic":roll<.07?"rare":roll<.32?"uncommon":"common";
- const pool=infiniteEvents.filter(e=>e.rarity===rarity);return pool[Math.floor(Math.random()*pool.length)]||infiniteEvents[Math.floor(Math.random()*infiniteEvents.length)];
-}
-let infiniteTimer=null;
-function renderInfiniteEvent(e){
- const box=$("infiniteResult");box.className="infinite-result rarity-"+e.rarity;
- let extra="";
- if(e.kind==="riddle")extra='<form id="infiniteAnswerForm" class="infinite-answer"><input id="infiniteAnswer" autocomplete="off" placeholder="Your answer" required><button class="primary">Check</button><small id="infiniteAnswerFeedback"></small></form>';
- if(e.kind==="choice")extra='<div class="infinite-choices">'+e.choices.map((c,i)=>'<button type="button" data-infinite-choice="'+i+'">'+esc(c)+'</button>').join("")+'</div>';
- if(e.kind==="reaction")extra='<button id="reactionStart" class="primary">Start reflex test</button><p id="reactionMessage" class="small muted"></p>';
- if(e.kind==="memory")extra='<p id="memorySequence" class="memory-sequence">'+esc(e.sequence)+'</p><button id="memoryHide" class="outline">Hide symbols</button><form id="memoryForm" class="infinite-answer hidden"><input id="memoryAnswer" placeholder="Repeat the symbols" required><button class="primary">Check</button><small id="memoryFeedback"></small></form>';
- if(e.kind==="game")extra='<button id="catchStar" class="catch-star" aria-label="Catch the star">⭐</button><p id="catchMessage" class="small muted">You have 5 seconds.</p>';
- if(e.kind==="challenge"&&e.id==="no-blink")extra='<button id="startWait" class="outline">Start 8-second challenge</button><p id="waitMessage" class="small muted"></p>';
- $("infiniteResult").innerHTML='<div class="infinite-rarity">'+e.rarity.toUpperCase()+'</div><h2>'+esc(e.title)+'</h2><p>'+esc(e.text)+'</p>'+extra+'<button id="shareDiscovery" class="infinite-share">Share discovery ↗</button>';
- if(e.kind==="visual"){document.body.classList.add("infinite-glitch");setTimeout(()=>document.body.classList.remove("infinite-glitch"),1700);if(e.id==="confetti")launchConfetti()}
- $("infiniteAnswerForm")?.addEventListener("submit",ev=>{ev.preventDefault();const ok=$("infiniteAnswer").value.trim().toLowerCase()===(e.answer||"").toLowerCase();$("infiniteAnswerFeedback").textContent=ok?"Correct! You cracked it.":"Not quite. Hint: "+e.hint;$("infiniteAnswerFeedback").className=ok?"success":"muted small"});
- $("infiniteAnswerForm")?.querySelector("input")?.setAttribute("aria-label","Answer");
- $("infiniteChoices")?.addEventListener("click",()=>{});
- document.querySelectorAll("[data-infinite-choice]").forEach(b=>b.onclick=()=>{b.parentElement.innerHTML='<p class="success">Unlocked: '+esc(e.choices[Number(b.dataset.infiniteChoice)])+'. Your imagination has excellent taste.</p>'});
- $("reactionStart")?.addEventListener("click",()=>{
-  const b=$("reactionStart"),m=$("reactionMessage");b.disabled=true;b.textContent="Wait for green…";const delay=1200+Math.random()*3000;
-  if(infiniteTimer)clearTimeout(infiniteTimer);
-  infiniteTimer=setTimeout(()=>{b.disabled=false;b.textContent="TAP NOW!";b.classList.add("reaction-ready");const started=performance.now();b.onclick=()=>{const ms=Math.round(performance.now()-started);m.textContent="Your reaction time: "+ms+" ms";b.disabled=true;b.textContent="Nice reflexes!"}},delay);
- });
- $("memoryHide")?.addEventListener("click",()=>{$("memorySequence").classList.add("hidden");$("memoryForm").classList.remove("hidden")});
- $("memoryForm")?.addEventListener("submit",ev=>{ev.preventDefault();$("memoryFeedback").textContent=$("memoryAnswer").value.replace(/\s/g,"")==="★●▲"?"Perfect memory!":"Not quite. The symbols were ★ ● ▲."});
- $("catchStar")?.addEventListener("click",()=>{$("catchMessage").textContent="⭐ Caught! You're quick.";$("catchStar").disabled=true});
- $("startWait")?.addEventListener("click",()=>{const b=$("startWait"),m=$("waitMessage");b.disabled=true;m.textContent="Stay still… 8";let n=8;infiniteTimer=setInterval(()=>{n--;m.textContent=n?"Stay still… "+n:"Challenge complete! You have self-control.";if(!n){clearInterval(infiniteTimer);b.disabled=false;b.textContent="Try again"}},1000)});
- $("shareDiscovery").onclick=async()=>{const txt="I discovered '"+e.title+"' on DailyDose's Infinite Button! Try your luck: "+location.href;if(navigator.share){try{await navigator.share({title:"Infinite Button discovery",text:txt})}catch{}}else if(navigator.clipboard){await navigator.clipboard.writeText(txt);$("shareDiscovery").textContent="Copied link ✓"}};
-}
-function launchConfetti(){const layer=document.createElement("div");layer.className="infinite-confetti";layer.textContent="✦ ✧ ✦ ✧ ✦ ✧ ✦ ✧ ✦";document.body.appendChild(layer);setTimeout(()=>layer.remove(),1500)}
-$("infiniteButton").onclick=async()=>{
- const b=$("infiniteButton");if(b.disabled)return;b.disabled=true;b.classList.add("pressed");
- const s=infiniteStore();s.clicks++;const day=today();if(s.lastDay!==day){s.streak=s.lastDay===shiftDate(-1)?s.streak+1:1;s.lastDay=day}
- const e=pickInfiniteEvent();if(!s.found.includes(e.id))s.found.push(e.id);saveInfiniteStore(s);renderInfiniteProfile();renderInfiniteEvent(e);
- $("infiniteLastEvent").textContent=e.rarity.toUpperCase()+" · "+e.title;
- if(db){const {data,error}=await db.rpc("record_infinite_button_click");if(!error)$("infiniteGlobalClicks").textContent=Number(data).toLocaleString();else $("infiniteGlobalClicks").textContent="Retry later"}
- setTimeout(()=>{b.disabled=false;b.classList.remove("pressed")},350);
-};
+function renderInfiniteEvent(e){$("infiniteResult").innerHTML='<h2>'+esc(e.title)+'</h2><p>'+esc(e.text)+'</p>'}
+$("infiniteButton").onclick=async()=>{const b=$("infiniteButton");if(b.disabled)return;b.disabled=true;b.classList.add("pressed");const e=infiniteEvents[Math.floor(Math.random()*infiniteEvents.length)];renderInfiniteEvent(e);if(db){const {data,error}=await db.rpc("record_infinite_button_click");if(!error)$("infiniteGlobalClicks").textContent=Number(data).toLocaleString();else $("infiniteGlobalClicks").textContent="Unavailable"}setTimeout(()=>{b.disabled=false;b.classList.remove("pressed")},350)};
 
 let leaderboardRange="yesterday";
 async function loadLeaderboard(range=leaderboardRange){
